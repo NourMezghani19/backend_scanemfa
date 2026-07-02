@@ -14,6 +14,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class AbonnementService {
+    private static final String STATUT_ACTIF = "ACTIF";
 
     private final AbonnementRepository abonnementRepository;
 
@@ -36,7 +37,7 @@ public class AbonnementService {
     }
 
     public List<AbonnementDTO> findAbonnementsActifs(Integer idPartenaire) {
-        return abonnementRepository.findByPartenaireIdPartenaireAndDateFinAfter(idPartenaire, LocalDate.now())
+        return abonnementRepository.findByPartenaireIdPartenaireAndStatutAbonnementRefAbrev(idPartenaire, STATUT_ACTIF)
                 .stream()
                 .map(AbonnementMapper::toDTO)
                 .toList();
