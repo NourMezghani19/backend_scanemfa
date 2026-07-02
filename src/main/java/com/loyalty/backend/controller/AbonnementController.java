@@ -1,7 +1,6 @@
-// controller/AbonnementController.java
 package com.loyalty.backend.controller;
 
-import com.loyalty.backend.model.Abonnement;
+import com.loyalty.backend.dto.AbonnementDTO;
 import com.loyalty.backend.service.AbonnementService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -16,22 +15,22 @@ public class AbonnementController {
     private final AbonnementService abonnementService;
 
     @GetMapping
-    public List<Abonnement> getAll() {
+    public List<AbonnementDTO> getAll() {
         return abonnementService.findAll();
     }
 
     @GetMapping("/{id}")
-    public Abonnement getById(@PathVariable Integer id) {
+    public AbonnementDTO getById(@PathVariable Integer id) {
         return abonnementService.findById(id);
     }
 
     @GetMapping("/utilisateur/{idUtilisateur}")
-    public List<Abonnement> getByUtilisateur(@PathVariable Integer idUtilisateur) {
+    public List<AbonnementDTO> getByUtilisateur(@PathVariable Integer idUtilisateur) {
         return abonnementService.findByUtilisateur(idUtilisateur);
     }
 
     @GetMapping("/partenaire/{idPartenaire}/actifs")
-    public List<Abonnement> getActifsByPartenaire(@PathVariable Integer idPartenaire) {
+    public List<AbonnementDTO> getActifsByPartenaire(@PathVariable Integer idPartenaire) {
         return abonnementService.findAbonnementsActifs(idPartenaire);
     }
 

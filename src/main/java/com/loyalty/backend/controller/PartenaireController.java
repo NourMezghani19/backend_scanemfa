@@ -1,10 +1,11 @@
-// controller/PartenaireController.java
 package com.loyalty.backend.controller;
 
-import com.loyalty.backend.model.Partenaire;
-import com.loyalty.backend.service.PartenaireService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+
+import com.loyalty.backend.dto.PartenaireDTO;
+import com.loyalty.backend.service.PartenaireService;
+
+import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 
@@ -16,12 +17,12 @@ public class PartenaireController {
     private final PartenaireService partenaireService;
 
     @GetMapping
-    public List<Partenaire> getAll() {
+    public List<PartenaireDTO> getAll() {
         return partenaireService.findAll();
     }
 
     @GetMapping("/{id}")
-    public Partenaire getById(@PathVariable Integer id) {
+    public PartenaireDTO getById(@PathVariable Integer id) {
         return partenaireService.findById(id);
     }
 }

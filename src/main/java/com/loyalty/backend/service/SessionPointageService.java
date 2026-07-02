@@ -1,6 +1,7 @@
-// service/SessionPointageService.java
 package com.loyalty.backend.service;
 
+import com.loyalty.backend.dto.SessionPointageDTO;
+import com.loyalty.backend.mapper.SessionPointageMapper;
 import com.loyalty.backend.model.SessionPointage;
 import com.loyalty.backend.repository.SessionPointageRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -16,17 +17,23 @@ public class SessionPointageService {
 
     private final SessionPointageRepository sessionPointageRepository;
 
-    public List<SessionPointage> findAll() {
-        return sessionPointageRepository.findAll();
+    public List<SessionPointageDTO> findAll() {
+        return sessionPointageRepository.findAll()
+                .stream()
+                .map(SessionPointageMapper::toDTO)
+                .toList();
     }
 
-    public SessionPointage findById(Integer id) {
-        return sessionPointageRepository.findById(id)
+    public SessionPointageDTO findById(Integer id) {
+        SessionPointage session = sessionPointageRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Session introuvable : " + id));
+        return SessionPointageMapper.toDTO(session);
     }
 
-    // getSessionsParPeriode() du diagramme UML
-    public List<SessionPointage> findByPeriode(Integer idPartenaire, LocalDateTime debut, LocalDateTime fin) {
-        return sessionPointageRepository.findByPartenaireIdPartenaireAndHorodatageBetween(idPartenaire, debut, fin);
+    public List<SessionPointageDTO> findByPeriode(Integer idPartenaire, LocalDateTime debut, LocalDateTime fin) {
+        return sessionPointageRepository.findByPartenaireIdPartenaireAndHorodatageBetween(idPartenaire, debut, fin)
+                .stream()
+                .map(SessionPointageMapper::toDTO)
+                .toList();
     }
 }

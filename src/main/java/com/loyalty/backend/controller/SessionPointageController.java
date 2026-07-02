@@ -1,7 +1,6 @@
-// controller/SessionPointageController.java
 package com.loyalty.backend.controller;
 
-import com.loyalty.backend.model.SessionPointage;
+import com.loyalty.backend.dto.SessionPointageDTO;
 import com.loyalty.backend.service.SessionPointageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -18,17 +17,17 @@ public class SessionPointageController {
     private final SessionPointageService sessionPointageService;
 
     @GetMapping
-    public List<SessionPointage> getAll() {
+    public List<SessionPointageDTO> getAll() {
         return sessionPointageService.findAll();
     }
 
     @GetMapping("/{id}")
-    public SessionPointage getById(@PathVariable Integer id) {
+    public SessionPointageDTO getById(@PathVariable Integer id) {
         return sessionPointageService.findById(id);
     }
 
     @GetMapping("/partenaire/{idPartenaire}/periode")
-    public List<SessionPointage> getByPeriode(
+    public List<SessionPointageDTO> getByPeriode(
             @PathVariable Integer idPartenaire,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime debut,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fin) {

@@ -4,6 +4,8 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.loyalty.backend.dto.UtilisateurDTO;
+import com.loyalty.backend.mapper.UtilisateurMapper;
 import com.loyalty.backend.model.Utilisateur;
 import com.loyalty.backend.repository.UtilisateurRepository;
 
@@ -16,12 +18,16 @@ public class UtilisateurService {
 
     private final UtilisateurRepository utilisateurRepository;
 
-    public List<Utilisateur> findAll() {
-        return utilisateurRepository.findAll();
+    public List<UtilisateurDTO> findAll() {
+        return utilisateurRepository.findAll()
+                .stream()
+                .map(UtilisateurMapper::toDTO)
+                .toList();
     }
 
-    public Utilisateur findById(Integer id) {
-        return utilisateurRepository.findById(id)
+    public UtilisateurDTO findById(Integer id) {
+        Utilisateur utilisateur = utilisateurRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Utilisateur introuvable : " + id));
+        return UtilisateurMapper.toDTO(utilisateur);
     }
-}    
+}

@@ -1,6 +1,7 @@
-// service/AbonnementService.java
 package com.loyalty.backend.service;
 
+import com.loyalty.backend.dto.AbonnementDTO;
+import com.loyalty.backend.mapper.AbonnementMapper;
 import com.loyalty.backend.model.Abonnement;
 import com.loyalty.backend.repository.AbonnementRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -16,33 +17,43 @@ public class AbonnementService {
 
     private final AbonnementRepository abonnementRepository;
 
-    public List<Abonnement> findAll() {
-        return abonnementRepository.findAll();
+    public List<AbonnementDTO> findAll() {
+        return abonnementRepository.findAll()
+                .stream()
+                .map(AbonnementMapper::toDTO)
+                .toList();
     }
 
-    public Abonnement findById(Integer id) {
-        return abonnementRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Abonnement introuvable : " + id));
+    public AbonnementDTO findById(Integer id) {
+        return AbonnementMapper.toDTO(findEntityById(id));
     }
 
-    public List<Abonnement> findByUtilisateur(Integer idUtilisateur) {
-        return abonnementRepository.findByUtilisateurIdUtilisateur(idUtilisateur);
+    public List<AbonnementDTO> findByUtilisateur(Integer idUtilisateur) {
+        return abonnementRepository.findByUtilisateurIdUtilisateur(idUtilisateur)
+                .stream()
+                .map(AbonnementMapper::toDTO)
+                .toList();
     }
 
-    // getAbonnementActifs() du diagramme UML
-    public List<Abonnement> findAbonnementsActifs(Integer idPartenaire) {
-        return abonnementRepository.findByPartenaireIdPartenaireAndDateFinAfter(idPartenaire, LocalDate.now());
+    public List<AbonnementDTO> findAbonnementsActifs(Integer idPartenaire) {
+        return abonnementRepository.findByPartenaireIdPartenaireAndDateFinAfter(idPartenaire, LocalDate.now())
+                .stream()
+                .map(AbonnementMapper::toDTO)
+                .toList();
     }
 
-    // verifierValidite() du diagramme UML
     public boolean verifierValidite(Integer id) {
-        Abonnement a = findById(id);
+        Abonnement a = findEntityById(id);
         return !a.getDateFin().isBefore(LocalDate.now());
     }
 
-    // getJoursRestants() du diagramme UML
     public long getJoursRestants(Integer id) {
-        Abonnement a = findById(id);
+        Abonnement a = findEntityById(id);
         return LocalDate.now().until(a.getDateFin()).getDays();
+    }
+
+    private Abonnement findEntityById(Integer id) {
+        return abonnementRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Abonnement introuvable : " + id));
     }
 }

@@ -1,6 +1,7 @@
-// service/InscriptionService.java
 package com.loyalty.backend.service;
 
+import com.loyalty.backend.dto.InscriptionDTO;
+import com.loyalty.backend.mapper.InscriptionMapper;
 import com.loyalty.backend.model.Inscription;
 import com.loyalty.backend.repository.InscriptionRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -15,22 +16,30 @@ public class InscriptionService {
 
     private final InscriptionRepository inscriptionRepository;
 
-    public List<Inscription> findAll() {
-        return inscriptionRepository.findAll();
+    public List<InscriptionDTO> findAll() {
+        return inscriptionRepository.findAll()
+                .stream()
+                .map(InscriptionMapper::toDTO)
+                .toList();
     }
 
-    public Inscription findById(Integer id) {
-        return inscriptionRepository.findById(id)
+    public InscriptionDTO findById(Integer id) {
+        Inscription inscription = inscriptionRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Inscription introuvable : " + id));
+        return InscriptionMapper.toDTO(inscription);
     }
 
-    // listerUtilisateur(idP) du diagramme UML
-    public List<Inscription> findByPartenaire(Integer idPartenaire) {
-        return inscriptionRepository.findByPartenaireIdPartenaire(idPartenaire);
+    public List<InscriptionDTO> findByPartenaire(Integer idPartenaire) {
+        return inscriptionRepository.findByPartenaireIdPartenaire(idPartenaire)
+                .stream()
+                .map(InscriptionMapper::toDTO)
+                .toList();
     }
 
-    // listerPartenaire(idU) du diagramme UML
-    public List<Inscription> findByUtilisateur(Integer idUtilisateur) {
-        return inscriptionRepository.findByUtilisateurIdUtilisateur(idUtilisateur);
+    public List<InscriptionDTO> findByUtilisateur(Integer idUtilisateur) {
+        return inscriptionRepository.findByUtilisateurIdUtilisateur(idUtilisateur)
+                .stream()
+                .map(InscriptionMapper::toDTO)
+                .toList();
     }
 }

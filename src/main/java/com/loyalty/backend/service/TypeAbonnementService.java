@@ -1,6 +1,7 @@
-// service/TypeAbonnementService.java
 package com.loyalty.backend.service;
 
+import com.loyalty.backend.dto.TypeAbonnementDTO;
+import com.loyalty.backend.mapper.TypeAbonnementMapper;
 import com.loyalty.backend.model.TypeAbonnement;
 import com.loyalty.backend.repository.TypeAbonnementRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -15,17 +16,23 @@ public class TypeAbonnementService {
 
     private final TypeAbonnementRepository typeAbonnementRepository;
 
-    public List<TypeAbonnement> findAll() {
-        return typeAbonnementRepository.findAll();
+    public List<TypeAbonnementDTO> findAll() {
+        return typeAbonnementRepository.findAll()
+                .stream()
+                .map(TypeAbonnementMapper::toDTO)
+                .toList();
     }
 
-    public TypeAbonnement findById(Integer id) {
-        return typeAbonnementRepository.findById(id)
+    public TypeAbonnementDTO findById(Integer id) {
+        TypeAbonnement typeAbonnement = typeAbonnementRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Type d'abonnement introuvable : " + id));
+        return TypeAbonnementMapper.toDTO(typeAbonnement);
     }
 
-    // lister(idP) du diagramme UML
-    public List<TypeAbonnement> findByPartenaire(Integer idPartenaire) {
-        return typeAbonnementRepository.findByPartenaireIdPartenaire(idPartenaire);
+    public List<TypeAbonnementDTO> findByPartenaire(Integer idPartenaire) {
+        return typeAbonnementRepository.findByPartenaireIdPartenaire(idPartenaire)
+                .stream()
+                .map(TypeAbonnementMapper::toDTO)
+                .toList();
     }
 }

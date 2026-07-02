@@ -1,7 +1,6 @@
-// controller/QrCodeController.java (getAll/getById ajoutés au scan déjà existant)
 package com.loyalty.backend.controller;
 
-import com.loyalty.backend.model.QrCode;
+import com.loyalty.backend.dto.QrCodeDTO;
 import com.loyalty.backend.service.QrCodeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -16,12 +15,12 @@ public class QrCodeController {
     private final QrCodeService qrCodeService;
 
     @GetMapping
-    public List<QrCode> getAll() {
+    public List<QrCodeDTO> getAll() {
         return qrCodeService.findAll();
     }
 
     @GetMapping("/{id}")
-    public QrCode getById(@PathVariable Integer id) {
+    public QrCodeDTO getById(@PathVariable Integer id) {
         return qrCodeService.findById(id);
     }
 

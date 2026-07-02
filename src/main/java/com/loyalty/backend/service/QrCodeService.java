@@ -1,6 +1,7 @@
-// service/QrCodeService.java (findAll/findById ajoutés à ce qu'on a déjà pour le scan)
 package com.loyalty.backend.service;
 
+import com.loyalty.backend.dto.QrCodeDTO;
+import com.loyalty.backend.mapper.QrCodeMapper;
 import com.loyalty.backend.model.QrCode;
 import com.loyalty.backend.repository.QrCodeRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -15,16 +16,19 @@ public class QrCodeService {
 
     private final QrCodeRepository qrCodeRepository;
 
-    public List<QrCode> findAll() {
-        return qrCodeRepository.findAll();
+    public List<QrCodeDTO> findAll() {
+        return qrCodeRepository.findAll()
+                .stream()
+                .map(QrCodeMapper::toDTO)
+                .toList();
     }
 
-    public QrCode findById(Integer id) {
-        return qrCodeRepository.findById(id)
+    public QrCodeDTO findById(Integer id) {
+        QrCode qr = qrCodeRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("QR code introuvable : " + id));
+        return QrCodeMapper.toDTO(qr);
     }
 
-    // isValide() du diagramme UML
     public boolean isValide(String codeChiffre) {
         QrCode qr = qrCodeRepository.findByCodeChiffre(codeChiffre)
                 .orElseThrow(() -> new EntityNotFoundException("QR code invalide"));

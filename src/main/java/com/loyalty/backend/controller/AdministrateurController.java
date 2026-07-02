@@ -1,7 +1,6 @@
-// controller/AdministrateurController.java
 package com.loyalty.backend.controller;
 
-import com.loyalty.backend.model.Administrateur;
+import com.loyalty.backend.dto.AdministrateurDTO;
 import com.loyalty.backend.service.AdministrateurService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -16,12 +15,12 @@ public class AdministrateurController {
     private final AdministrateurService administrateurService;
 
     @GetMapping
-    public List<Administrateur> getAll() {
+    public List<AdministrateurDTO> getAll() {
         return administrateurService.findAll();
     }
 
     @GetMapping("/{id}")
-    public Administrateur getById(@PathVariable Integer id) {
+    public AdministrateurDTO getById(@PathVariable Integer id) {
         return administrateurService.findById(id);
     }
 }

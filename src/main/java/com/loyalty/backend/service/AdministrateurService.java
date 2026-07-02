@@ -1,6 +1,7 @@
-// service/AdministrateurService.java
 package com.loyalty.backend.service;
 
+import com.loyalty.backend.dto.AdministrateurDTO;
+import com.loyalty.backend.mapper.AdministrateurMapper;
 import com.loyalty.backend.model.Administrateur;
 import com.loyalty.backend.repository.AdministrateurRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -15,12 +16,16 @@ public class AdministrateurService {
 
     private final AdministrateurRepository administrateurRepository;
 
-    public List<Administrateur> findAll() {
-        return administrateurRepository.findAll();
+    public List<AdministrateurDTO> findAll() {
+        return administrateurRepository.findAll()
+                .stream()
+                .map(AdministrateurMapper::toDTO)
+                .toList();
     }
 
-    public Administrateur findById(Integer id) {
-        return administrateurRepository.findById(id)
+    public AdministrateurDTO findById(Integer id) {
+        Administrateur administrateur = administrateurRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Administrateur introuvable : " + id));
+        return AdministrateurMapper.toDTO(administrateur);
     }
 }
