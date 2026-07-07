@@ -8,7 +8,7 @@ import com.loyalty.backend.service.UtilisateurService;
 import lombok.RequiredArgsConstructor;
 
 import java.util.List;
-
+@CrossOrigin(origins = "http://localhost:5173")
 @RestController
 @RequestMapping("/api/utilisateurs")
 @RequiredArgsConstructor
