@@ -10,6 +10,8 @@ import com.loyalty.backend.model.Utilisateur;
 import com.loyalty.backend.repository.AdministrateurRepository;
 import com.loyalty.backend.repository.PartenaireRepository;
 import com.loyalty.backend.repository.UtilisateurRepository;
+import com.loyalty.backend.service.SessionService;
+
 import org.apache.commons.codec.digest.DigestUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -19,7 +21,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @CrossOrigin(origins = "http://localhost:5173")
 @RestController
@@ -31,8 +32,7 @@ public class AuthController {
     private final PartenaireRepository partenaireRepository;
     private final UtilisateurRepository utilisateurRepository;
 
-    private final Map<String, String> sessions = new ConcurrentHashMap<>();
-
+    private final SessionService sessionService;
     @PostMapping("/admin/login")
     public ResponseEntity<?> loginAdmin(@RequestBody LoginRequest request) {
         Optional<Administrateur> admin = administrateurRepository.findByEmail(request.getEmail());
@@ -42,7 +42,7 @@ public class AuthController {
         }
 
         String token = UUID.randomUUID().toString();
-        sessions.put(token, "ADMIN:" + admin.get().getIdAdmin());
+        sessionService.put(token, "ADMIN:" + admin.get().getIdAdmin());
 
         return ResponseEntity.ok(new AdminLoginResponse(token, AdministrateurMapper.toDTO(admin.get())));
     }
@@ -56,7 +56,7 @@ public class AuthController {
         }
 
         String token = UUID.randomUUID().toString();
-        sessions.put(token, "PARTENAIRE:" + partenaire.get().getIdPartenaire());
+        sessionService.put(token, "PARTENAIRE:" + partenaire.get().getIdPartenaire());
 
         return ResponseEntity.ok(new PartenaireLoginResponse(token, PartenaireMapper.toDTO(partenaire.get())));
     }
@@ -70,7 +70,7 @@ public class AuthController {
         }
 
         String token = UUID.randomUUID().toString();
-        sessions.put(token, "UTILISATEUR:" + utilisateur.get().getIdUtilisateur());
+        sessionService.put(token, "UTILISATEUR:" + utilisateur.get().getIdUtilisateur());
 
         return ResponseEntity.ok(new UtilisateurLoginResponse(token, UtilisateurMapper.toDTO(utilisateur.get())));
     }
@@ -78,7 +78,7 @@ public class AuthController {
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@RequestHeader(value = "Authorization", required = false) String token) {
         if (token != null) {
-            sessions.remove(token.replace("Bearer ", ""));
+            sessionService.remove(token.replace("Bearer ", ""));
         }
         return ResponseEntity.noContent().build();
     }

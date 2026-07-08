@@ -8,7 +8,6 @@ import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -30,8 +29,8 @@ public class SessionPointageService {
         return SessionPointageMapper.toDTO(session);
     }
 
-    public List<SessionPointageDTO> findByPeriode(Integer idPartenaire, LocalDateTime debut, LocalDateTime fin) {
-        return sessionPointageRepository.findByPartenaireIdPartenaireAndHorodatageBetween(idPartenaire, debut, fin)
+    public List<SessionPointageDTO> findByPartenaire(Integer idPartenaire) {
+        return sessionPointageRepository.findByPartenaireIdPartenaire(idPartenaire)
                 .stream()
                 .map(SessionPointageMapper::toDTO)
                 .toList();
