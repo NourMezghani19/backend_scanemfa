@@ -13,8 +13,8 @@ public class SessionPointageMapper {
             QrCodeMapper.toDTO(s.getQrCode()),
             PartenaireMapper.toDTO(s.getPartenaire()),
             toActionDTO(s.getAction()),
-            s.getDureeVisite(),
-            s.getHorodatage()
+            s.getHorodatage(),
+            s.getDureeVisite()
         );
     }
 

@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
+
 @Entity
 @Table(name = "session_pointage")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor
@@ -24,11 +25,12 @@ public class SessionPointage {
     private Partenaire partenaire;
 
     @ManyToOne
-    @JoinColumn(name = "id_action")
+    @JoinColumn(name = "id_action", nullable = false)
     private CodeReference action;
-    @Column(name = "duree_visite")
-    private Integer dureeVisite;
 
     @Column(name = "horodatage")
     private LocalDateTime horodatage = LocalDateTime.now();
+
+    @Column(name = "duree_visite")
+    private Integer dureeVisite;
 }

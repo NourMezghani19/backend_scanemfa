@@ -7,6 +7,6 @@ public record SessionPointageDTO(
     QrCodeDTO qrCode,
     PartenaireDTO partenaire,
     CodeReferenceDTO action,
-    Integer dureeVisite,
-    LocalDateTime horodatage
+    LocalDateTime horodatage,
+    Integer dureeVisite
 ) {}
