@@ -1,11 +1,13 @@
 package com.loyalty.backend.model;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
+
 @Entity
 @Table(name = "session_pointage")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor
@@ -23,12 +25,13 @@ public class SessionPointage {
     @JoinColumn(name = "id_partenaire", nullable = false)
     private Partenaire partenaire;
 
-    @ManyToOne
-    @JoinColumn(name = "id_action")
-    private CodeReference action;
+
+    @Column(name = "heure_entree", nullable = false)
+    private LocalTime heureEntree;
+
+    @Column(name = "heure_sortie")
+    private LocalTime heureSortie;
+
     @Column(name = "duree_visite")
     private Integer dureeVisite;
-
-    @Column(name = "horodatage")
-    private LocalDateTime horodatage = LocalDateTime.now();
 }

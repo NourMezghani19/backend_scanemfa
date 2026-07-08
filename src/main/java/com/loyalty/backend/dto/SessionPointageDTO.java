@@ -1,12 +1,13 @@
 package com.loyalty.backend.dto;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.LocalTime;
 
 public record SessionPointageDTO(
     Integer idSession,
     QrCodeDTO qrCode,
     PartenaireDTO partenaire,
-    CodeReferenceDTO action,
-    Integer dureeVisite,
-    LocalDateTime horodatage
+    LocalTime heureEntree,
+    LocalTime heureSortie,
+    Integer dureeVisite
 ) {}
