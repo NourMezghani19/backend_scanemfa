@@ -5,12 +5,16 @@ import com.loyalty.backend.mapper.AdministrateurMapper;
 import com.loyalty.backend.mapper.PartenaireMapper;
 import com.loyalty.backend.mapper.UtilisateurMapper;
 import com.loyalty.backend.model.Administrateur;
+import com.loyalty.backend.model.CodeReference;
 import com.loyalty.backend.model.Partenaire;
 import com.loyalty.backend.model.Utilisateur;
 import com.loyalty.backend.repository.AdministrateurRepository;
+import com.loyalty.backend.repository.CodeReferenceRepository;
 import com.loyalty.backend.repository.PartenaireRepository;
 import com.loyalty.backend.repository.UtilisateurRepository;
 import com.loyalty.backend.service.SessionService;
+
+import jakarta.validation.Valid;
 
 import org.apache.commons.codec.digest.DigestUtils;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +34,7 @@ public class AuthController {
     private final AdministrateurRepository administrateurRepository;
     private final PartenaireRepository partenaireRepository;
     private final UtilisateurRepository utilisateurRepository;
-
+    private final CodeReferenceRepository codeReferenceRepository;
     private final SessionService sessionService;
     @PostMapping("/admin/login")
     public ResponseEntity<?> loginAdmin(@RequestBody LoginRequest request) {
@@ -73,6 +77,36 @@ public class AuthController {
 
         return ResponseEntity.ok(new UtilisateurLoginResponse(token, UtilisateurMapper.toDTO(utilisateur.get())));
     }
+ @PostMapping("/utilisateur/register")
+public ResponseEntity<?> registerUtilisateur(@Valid @RequestBody RegisterRequest request) {
+
+    if (!request.motDePasse().equals(request.confirmMotDePasse())) {
+        return ResponseEntity.badRequest()
+                .body(Map.of("message", "Les mots de passe ne correspondent pas"));
+    }
+
+    if (utilisateurRepository.findByEmail(request.email()).isPresent()) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("message", "Un compte existe déjà avec cet email"));
+    }
+
+    CodeReference genre = codeReferenceRepository.findByRefDomaineAndRefAbrev("GENRE", request.sexe())
+            .orElseThrow(() -> new IllegalStateException("Référence de genre introuvable : " + request.sexe()));
+
+    Utilisateur utilisateur = new Utilisateur();
+    utilisateur.setNom(request.nom());
+    utilisateur.setPrenom(request.prenom());
+    utilisateur.setEmail(request.email());
+    utilisateur.setTelephone(request.telephone());
+    utilisateur.setDateNaissance(request.dateNaissance());
+    utilisateur.setGenre(genre);
+    utilisateur.setMotDePasse(DigestUtils.sha256Hex(request.motDePasse()));
+
+    utilisateurRepository.save(utilisateur);
+
+    return ResponseEntity.status(HttpStatus.CREATED)
+            .body(Map.of("message", "Compte créé avec succès"));
+}
 
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@RequestHeader(value = "Authorization", required = false) String token) {
@@ -86,4 +120,5 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(Map.of("message", "Identifiant ou mot de passe incorrect"));
     }
+
 }

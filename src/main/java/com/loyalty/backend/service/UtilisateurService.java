@@ -2,11 +2,16 @@ package com.loyalty.backend.service;
 
 import java.util.List;
 
+import org.apache.commons.codec.digest.DigestUtils;
 import org.springframework.stereotype.Service;
 
+import com.loyalty.backend.dto.UpdatePasswordRequest;
+import com.loyalty.backend.dto.UpdateUtilisateurRequest;
 import com.loyalty.backend.dto.UtilisateurDTO;
 import com.loyalty.backend.mapper.UtilisateurMapper;
+import com.loyalty.backend.model.CodeReference;
 import com.loyalty.backend.model.Utilisateur;
+import com.loyalty.backend.repository.CodeReferenceRepository;
 import com.loyalty.backend.repository.UtilisateurRepository;
 
 import jakarta.persistence.EntityNotFoundException;
@@ -17,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 public class UtilisateurService {
 
     private final UtilisateurRepository utilisateurRepository;
+    private final CodeReferenceRepository codeReferenceRepository;
 
     public List<UtilisateurDTO> findAll() {
         return utilisateurRepository.findAll()
@@ -29,5 +35,51 @@ public class UtilisateurService {
         Utilisateur utilisateur = utilisateurRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Utilisateur introuvable : " + id));
         return UtilisateurMapper.toDTO(utilisateur);
+    }
+
+    public UtilisateurDTO updateInfos(Integer id, UpdateUtilisateurRequest request) {
+        Utilisateur utilisateur = utilisateurRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Utilisateur introuvable : " + id));
+
+        // Vérifier que l'email n'est pas déjà utilisé par un autre utilisateur
+        utilisateurRepository.findByEmail(request.email()).ifPresent(existing -> {
+            if (!existing.getIdUtilisateur().equals(id)) {
+                throw new IllegalArgumentException("Cet email est déjà utilisé par un autre compte");
+            }
+        });
+
+        CodeReference genre = codeReferenceRepository.findByRefDomaineAndRefAbrev("GENRE", request.sexe())
+                .orElseThrow(() -> new IllegalStateException("Référence de genre introuvable : " + request.sexe()));
+
+        utilisateur.setNom(request.nom());
+        utilisateur.setPrenom(request.prenom());
+        utilisateur.setEmail(request.email());
+        utilisateur.setTelephone(request.telephone());
+        utilisateur.setDateNaissance(request.dateNaissance());
+        utilisateur.setGenre(genre);
+
+        Utilisateur saved = utilisateurRepository.save(utilisateur);
+        return UtilisateurMapper.toDTO(saved);
+    }
+
+    public void updatePassword(Integer id, UpdatePasswordRequest request) {
+        Utilisateur utilisateur = utilisateurRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Utilisateur introuvable : " + id));
+
+        String hashActuel = DigestUtils.sha256Hex(request.motDePasseActuel());
+        if (!hashActuel.equals(utilisateur.getMotDePasse())) {
+            throw new IllegalArgumentException("Le mot de passe actuel est incorrect");
+        }
+
+        if (!request.nouveauMotDePasse().equals(request.confirmMotDePasse())) {
+            throw new IllegalArgumentException("Les mots de passe ne correspondent pas");
+        }
+
+        if (request.nouveauMotDePasse().equals(request.motDePasseActuel())) {
+            throw new IllegalArgumentException("Le nouveau mot de passe doit être différent de l'ancien");
+        }
+
+        utilisateur.setMotDePasse(DigestUtils.sha256Hex(request.nouveauMotDePasse()));
+        utilisateurRepository.save(utilisateur);
     }
 }
