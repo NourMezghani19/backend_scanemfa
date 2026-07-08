@@ -29,7 +29,6 @@ public class SessionPointageService {
         return SessionPointageMapper.toDTO(session);
     }
 
-    // Version corrigée : utilise la méthode simplifiée du repository
     public List<SessionPointageDTO> findByPartenaire(Integer idPartenaire) {
         return sessionPointageRepository.findByPartenaireIdPartenaire(idPartenaire)
                 .stream()

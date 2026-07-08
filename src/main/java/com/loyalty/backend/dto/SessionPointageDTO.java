@@ -7,7 +7,8 @@ public record SessionPointageDTO(
     Integer idSession,
     QrCodeDTO qrCode,
     PartenaireDTO partenaire,
+    LocalDate dateVisite, 
     LocalTime heureEntree,
     LocalTime heureSortie,
-    Integer dureeVisite
+    Long dureeVisite 
 ) {}

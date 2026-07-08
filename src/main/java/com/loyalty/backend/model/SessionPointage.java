@@ -2,6 +2,10 @@ package com.loyalty.backend.model;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit; // Pour le calcul de la durée
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -25,6 +29,8 @@ public class SessionPointage {
     @JoinColumn(name = "id_partenaire", nullable = false)
     private Partenaire partenaire;
 
+    @Column(name = "date_visite", nullable = false)
+    private LocalDate dateVisite;
 
     @Column(name = "heure_entree", nullable = false)
     private LocalTime heureEntree;
@@ -32,6 +38,11 @@ public class SessionPointage {
     @Column(name = "heure_sortie")
     private LocalTime heureSortie;
 
-    @Column(name = "duree_visite")
-    private Integer dureeVisite;
+    @JsonProperty("dureeVisite") 
+    public Long getDureeVisiteEnMinutes() {
+        if (this.heureEntree != null && this.heureSortie != null) {
+            return ChronoUnit.MINUTES.between(this.heureEntree, this.heureSortie);
+        }
+        return null;
+    }
 }
