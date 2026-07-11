@@ -28,7 +28,8 @@ public class Partenaire {
 
     @Column(name = "num_telephone")
     private String numTelephone;
-
+    
+    @Column(columnDefinition = "LONGTEXT")
     private String logo;
 
     @Column(name = "date_creation")
