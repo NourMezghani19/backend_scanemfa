@@ -30,4 +30,14 @@ public class UtilisateurService {
                 .orElseThrow(() -> new EntityNotFoundException("Utilisateur introuvable : " + id));
         return UtilisateurMapper.toDTO(utilisateur);
     }
+    public void delete(Integer id) {
+        if (!utilisateurRepository.existsById(id)) {
+            throw new EntityNotFoundException("Utilisateur introuvable : " + id);
+        }
+        utilisateurRepository.deleteById(id);
+    }
+ 
+
+    
+
 }

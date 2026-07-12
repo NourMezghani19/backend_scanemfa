@@ -42,4 +42,9 @@ public class UtilisateurController {
     public UtilisateurDTO getById(@PathVariable Integer id) {
         return utilisateurService.findById(id);
     }
+    @DeleteMapping("/{id}")
+    public void delete(@PathVariable Integer id) {
+        utilisateurService.delete(id);
+    }
+   
 }

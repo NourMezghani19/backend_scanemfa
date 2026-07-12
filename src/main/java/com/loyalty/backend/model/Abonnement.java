@@ -15,10 +15,7 @@ public class Abonnement {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer idAbonnement;
 
-    @ManyToOne
-    @JoinColumn(name = "id_utilisateur", nullable = false)
-    private Utilisateur utilisateur;
-
+    
     @ManyToOne
     @JoinColumn(name = "id_partenaire", nullable = false)
     private Partenaire partenaire;

@@ -10,7 +10,6 @@ public class AbonnementMapper {
     public static AbonnementDTO toDTO(Abonnement a) {
         return new AbonnementDTO(
             a.getIdAbonnement(),
-            UtilisateurMapper.toDTO(a.getUtilisateur()),
             PartenaireMapper.toDTO(a.getPartenaire()),
             TypeAbonnementMapper.toDTO(a.getTypeAbonnement()),
             a.getDateDebut(),

@@ -8,7 +8,6 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface AbonnementRepository extends JpaRepository<Abonnement, Integer> {
-    List<Abonnement> findByUtilisateurIdUtilisateur(Integer idUtilisateur);
     List<Abonnement> findByPartenaireIdPartenaireAndDateFinAfter(Integer idPartenaire, LocalDate date);
     List<Abonnement> findByPartenaireIdPartenaireAndStatutAbonnementRefAbrev(Integer idPartenaire, String refAbrev);
 

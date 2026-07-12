@@ -4,7 +4,6 @@ import java.time.LocalDate;
 
 public record AbonnementDTO(
     Integer idAbonnement,
-    UtilisateurDTO utilisateur,
     PartenaireDTO partenaire,
     TypeAbonnementDTO typeAbonnement,
     LocalDate dateDebut,
@@ -12,5 +11,5 @@ public record AbonnementDTO(
     CodeReferenceDTO statutAbonnement,
     Float prix,
     String description,
-    long dureeVisiteJours
+    Long dureeVisiteJours
 ) {}

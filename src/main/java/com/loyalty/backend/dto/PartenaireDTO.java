@@ -11,4 +11,4 @@ public record PartenaireDTO(
     String numTelephone,
     String logo,
     LocalDateTime dateCreation
-) {}
+) {} 

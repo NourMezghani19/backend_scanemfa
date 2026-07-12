@@ -30,11 +30,11 @@ public class TokenAuthFilter extends OncePerRequestFilter {
 
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
-            String identite = sessionService.get(token); // ex: "UTILISATEUR:5"
+            String identite = sessionService.get(token); 
 
             if (identite != null) {
                 var auth = new UsernamePasswordAuthenticationToken(
-                        identite, null, List.of()); // pas de rôles pour l'instant
+                        identite, null, List.of());
                 SecurityContextHolder.getContext().setAuthentication(auth);
             }
         }

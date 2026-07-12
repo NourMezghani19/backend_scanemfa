@@ -3,7 +3,7 @@ package com.loyalty.backend.service;
 import com.loyalty.backend.dto.AbonnementDTO;
 import com.loyalty.backend.mapper.AbonnementMapper;
 import com.loyalty.backend.model.Abonnement;
-import com.loyalty.backend.repository.AbonnementRepository;
+import com.loyalty.backend.repository.*;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -14,9 +14,12 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class AbonnementService {
-    private static final String STATUT_ACTIF = "ACTIF";
+    private static final String STATUT_DOMAINE = "STATUT_ABONNEMENT";
 
     private final AbonnementRepository abonnementRepository;
+    private final PartenaireRepository partenaireRepository;
+    private final TypeAbonnementRepository typeAbonnementRepository;
+    private final CodeReferenceRepository codeReferenceRepository;
 
     public List<AbonnementDTO> findAll() {
         return abonnementRepository.findAll()
@@ -29,15 +32,8 @@ public class AbonnementService {
         return AbonnementMapper.toDTO(findEntityById(id));
     }
 
-    public List<AbonnementDTO> findByUtilisateur(Integer idUtilisateur) {
-        return abonnementRepository.findByUtilisateurIdUtilisateur(idUtilisateur)
-                .stream()
-                .map(AbonnementMapper::toDTO)
-                .toList();
-    }
-
-    public List<AbonnementDTO> findAbonnementsActifs(Integer idPartenaire) {
-        return abonnementRepository.findByPartenaireIdPartenaireAndStatutAbonnementRefAbrev(idPartenaire, STATUT_ACTIF)
+    public List<AbonnementDTO> findByPartenaire(Integer idPartenaire) {
+        return abonnementRepository.findByPartenaireIdPartenaireAndDateFinAfter(idPartenaire, LocalDate.now())
                 .stream()
                 .map(AbonnementMapper::toDTO)
                 .toList();
@@ -50,7 +46,57 @@ public class AbonnementService {
 
     public long getJoursRestants(Integer id) {
         Abonnement a = findEntityById(id);
-        return LocalDate.now().until(a.getDateFin()).getDays();
+        return java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), a.getDateFin());
+    }
+
+    public AbonnementDTO save(AbonnementDTO dto) {
+        Abonnement a = new Abonnement();
+
+        a.setPartenaire(partenaireRepository.findById(dto.partenaire().idPartenaire())
+                .orElseThrow(() -> new EntityNotFoundException("Partenaire non trouvé")));
+        a.setTypeAbonnement(typeAbonnementRepository.findById(dto.typeAbonnement().idTypeAbonnement())
+                .orElseThrow(() -> new EntityNotFoundException("Type abonnement non trouvé")));
+
+        a.setDateDebut(dto.dateDebut());
+        a.setDateFin(dto.dateFin());
+        a.setPrix(dto.prix());
+        a.setDescription(dto.description());
+
+        a.setStatutAbonnement(codeReferenceRepository.findByRefDomaineAndRefAbrev(STATUT_DOMAINE, "ACTIF")
+                .orElseThrow(() -> new EntityNotFoundException("Statut ACTIF non trouvé dans le domaine " + STATUT_DOMAINE)));
+
+        return AbonnementMapper.toDTO(abonnementRepository.save(a));
+    }
+
+    // Modification d'un abonnement existant (type, dates, prix, description)
+    public AbonnementDTO update(Integer id, AbonnementDTO dto) {
+        Abonnement a = findEntityById(id);
+
+        if (dto.typeAbonnement() != null && dto.typeAbonnement().idTypeAbonnement() != null) {
+            a.setTypeAbonnement(typeAbonnementRepository.findById(dto.typeAbonnement().idTypeAbonnement())
+                    .orElseThrow(() -> new EntityNotFoundException("Type abonnement non trouvé")));
+        }
+
+        a.setDateDebut(dto.dateDebut());
+        a.setDateFin(dto.dateFin());
+        a.setPrix(dto.prix());
+        a.setDescription(dto.description());
+
+        return AbonnementMapper.toDTO(abonnementRepository.save(a));
+    }
+
+    // Bascule Activer / Désactiver (ou tout autre code du domaine STATUT_ABONNEMENT)
+    public AbonnementDTO changerStatut(Integer id, String refAbrev) {
+        Abonnement a = findEntityById(id);
+        a.setStatutAbonnement(codeReferenceRepository.findByRefDomaineAndRefAbrev(STATUT_DOMAINE, refAbrev)
+                .orElseThrow(() -> new EntityNotFoundException("Statut '" + refAbrev + "' non trouvé dans le domaine " + STATUT_DOMAINE)));
+        return AbonnementMapper.toDTO(abonnementRepository.save(a));
+    }
+
+    // Suppression d'un abonnement
+    public void delete(Integer id) {
+        Abonnement a = findEntityById(id);
+        abonnementRepository.delete(a);
     }
 
     private Abonnement findEntityById(Integer id) {
