@@ -14,6 +14,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.loyalty.backend.dto.PartenaireDTO;
 import com.loyalty.backend.dto.PartenaireUpdateDTO;
+import com.loyalty.backend.exception.PartenaireValidator;
 import com.loyalty.backend.mapper.PartenaireMapper;
 import com.loyalty.backend.model.Partenaire;
 import com.loyalty.backend.repository.PartenaireRepository;
@@ -43,6 +44,16 @@ public class PartenaireService {
     }
 
     public PartenaireDTO update(Integer id, PartenaireUpdateDTO dto, MultipartFile logo) {
+
+        // ---- Validation des champs (remplace la validation front du .jsx) ----
+        PartenaireValidator.validateProfil(
+                dto.nomEtablissement(),
+                dto.secteurActivite(),
+                dto.adresse(),
+                dto.emailContact(),
+                dto.numTelephone()
+        );
+
         Partenaire partenaire = partenaireRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Partenaire introuvable : " + id));
 
@@ -82,6 +93,10 @@ public class PartenaireService {
     }
 
     public void changerMotDePasse(Integer id, String ancien, String nouveau) {
+
+        // ---- Validation du mot de passe (remplace PASS_REGEX du .jsx) ----
+        PartenaireValidator.validateMotDePasse(ancien, nouveau, null);
+
         Partenaire p = partenaireRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Partenaire introuvable : " + id));
 
