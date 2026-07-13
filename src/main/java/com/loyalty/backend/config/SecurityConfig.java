@@ -31,6 +31,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers(HttpMethod.PUT, "/api/partenaires/{id}/mot-de-passe").authenticated()
                 .requestMatchers("/uploads/**").permitAll()
+                .requestMatchers("/api/partenaires/**").permitAll()
                 .anyRequest().authenticated()
             )
             .addFilterBefore(tokenAuthFilter, UsernamePasswordAuthenticationFilter.class);
