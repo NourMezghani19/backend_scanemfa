@@ -1,13 +1,15 @@
 package com.loyalty.backend.service;
 
+import java.util.HashMap;
 import java.util.List;
-
+import java.util.Map;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.springframework.stereotype.Service;
 
 import com.loyalty.backend.dto.UpdatePasswordRequest;
 import com.loyalty.backend.dto.UpdateUtilisateurRequest;
 import com.loyalty.backend.dto.UtilisateurDTO;
+import com.loyalty.backend.exception.FieldValidationException;
 import com.loyalty.backend.mapper.UtilisateurMapper;
 import com.loyalty.backend.model.CodeReference;
 import com.loyalty.backend.model.Utilisateur;
@@ -62,24 +64,35 @@ public class UtilisateurService {
         return UtilisateurMapper.toDTO(saved);
     }
 
-    public void updatePassword(Integer id, UpdatePasswordRequest request) {
+     public void updatePassword(Integer id, UpdatePasswordRequest request) {
         Utilisateur utilisateur = utilisateurRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Utilisateur introuvable : " + id));
-
+ 
+        Map<String, String> errors = new HashMap<>();
+ 
         String hashActuel = DigestUtils.sha256Hex(request.motDePasseActuel());
-        if (!hashActuel.equals(utilisateur.getMotDePasse())) {
-            throw new IllegalArgumentException("Le mot de passe actuel est incorrect");
+        boolean actuelCorrect = hashActuel.equals(utilisateur.getMotDePasse());
+        if (!actuelCorrect) {
+            errors.put("motDePasseActuel", "Le mot de passe actuel est incorrect");
         }
-
-        if (!request.nouveauMotDePasse().equals(request.confirmMotDePasse())) {
-            throw new IllegalArgumentException("Les mots de passe ne correspondent pas");
+ 
+        String nouveau = request.nouveauMotDePasse();
+        if (nouveau == null || nouveau.length() < 8) {
+            errors.put("nouveauMotDePasse", "Le mot de passe doit contenir au moins 8 caractères");
+        } else if (actuelCorrect && nouveau.equals(request.motDePasseActuel())) {
+            
+            errors.put("nouveauMotDePasse", "Le nouveau mot de passe doit être différent de l'ancien");
         }
-
-        if (request.nouveauMotDePasse().equals(request.motDePasseActuel())) {
-            throw new IllegalArgumentException("Le nouveau mot de passe doit être différent de l'ancien");
+ 
+        if (nouveau != null && !nouveau.equals(request.confirmMotDePasse())) {
+            errors.put("confirmMotDePasse", "Les mots de passe ne correspondent pas");
         }
-
-        utilisateur.setMotDePasse(DigestUtils.sha256Hex(request.nouveauMotDePasse()));
+ 
+        if (!errors.isEmpty()) {
+            throw new FieldValidationException(errors);
+        }
+ 
+        utilisateur.setMotDePasse(DigestUtils.sha256Hex(nouveau));
         utilisateurRepository.save(utilisateur);
     }
 }

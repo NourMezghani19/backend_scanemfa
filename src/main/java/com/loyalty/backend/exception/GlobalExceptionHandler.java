@@ -20,4 +20,8 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.badRequest().body(Map.of("errors", errors));
     }
+     @ExceptionHandler(FieldValidationException.class)
+    public ResponseEntity<?> handleFieldValidationException(FieldValidationException ex) {
+        return ResponseEntity.badRequest().body(Map.of("errors", ex.getErrors()));
+    }
 }
