@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.apache.commons.codec.digest.DigestUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Service;
@@ -31,7 +32,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class PartenaireService {
 
-    private static final String UPLOAD_DIR = "uploads/";
+    @Value("${app.upload.dir}")
+    private String uploadDir;
 
     private final PartenaireRepository partenaireRepository;
     private final EmailService emailService;
@@ -74,7 +76,7 @@ public class PartenaireService {
             try {
                 if (partenaire.getLogo() != null) {
                     String oldFilename = partenaire.getLogo().replace("/uploads/", "");
-                    Path oldPath = Paths.get(UPLOAD_DIR + oldFilename);
+                    Path oldPath = Paths.get(uploadDir + oldFilename);
                     Files.deleteIfExists(oldPath);
                 }
 
@@ -85,7 +87,7 @@ public class PartenaireService {
                 }
                 String filename = UUID.randomUUID() + extension;
 
-                Path path = Paths.get(UPLOAD_DIR + filename);
+                Path path = Paths.get(uploadDir + filename);
                 Files.createDirectories(path.getParent());
                 Files.write(path, logo.getBytes());
                 partenaire.setLogo("/uploads/" + filename);
