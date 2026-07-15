@@ -23,7 +23,11 @@ public class AbonnementController {
     public AbonnementDTO getById(@PathVariable Integer id) {
         return abonnementService.findById(id);
     }
-
+    @GetMapping("/utilisateur/{idUtilisateur}")
+    public List<AbonnementDTO> getByUtilisateur(@PathVariable Integer idUtilisateur) {
+        return abonnementService.findByUtilisateur(idUtilisateur);
+    }
+        
     // Route utilisée par ListeAbonnements.jsx pour récupérer les abonnements actifs d'un partenaire
     @GetMapping("/partenaire/{idPartenaire}/actifs")
     public List<AbonnementDTO> getActifsByPartenaire(@PathVariable Integer idPartenaire) {

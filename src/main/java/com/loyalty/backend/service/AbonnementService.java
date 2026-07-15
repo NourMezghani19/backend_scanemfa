@@ -20,7 +20,7 @@ public class AbonnementService {
     private final PartenaireRepository partenaireRepository;
     private final TypeAbonnementRepository typeAbonnementRepository;
     private final CodeReferenceRepository codeReferenceRepository;
-
+    private final InscriptionRepository inscriptionRepository; 
     public List<AbonnementDTO> findAll() {
         return abonnementRepository.findAll()
                 .stream()
@@ -31,7 +31,30 @@ public class AbonnementService {
     public AbonnementDTO findById(Integer id) {
         return AbonnementMapper.toDTO(findEntityById(id));
     }
+    public List<AbonnementDTO> findByUtilisateur(Integer idUtilisateur) {
+    List<Integer> idsPartenaire = inscriptionRepository
+            .findByUtilisateurIdUtilisateur(idUtilisateur)
+            .stream()
+            .filter(inscription -> {
+                var statut = inscription.getStatutInscription();
+                if (statut == null) return false;
+                String valeur = statut.getRefValeur() != null ? statut.getRefValeur().toLowerCase() : "";
+                String abrev = statut.getRefAbrev() != null ? statut.getRefAbrev().toLowerCase() : "";
+                return valeur.equals("actif") || abrev.equals("a");
+            })
+            .map(inscription -> inscription.getPartenaire().getIdPartenaire())
+            .distinct()
+            .toList();
 
+    if (idsPartenaire.isEmpty()) {
+        return List.of();
+    }
+
+    return abonnementRepository.findByPartenaireIdPartenaireIn(idsPartenaire)
+            .stream()
+            .map(AbonnementMapper::toDTO)
+            .toList();
+}
     public List<AbonnementDTO> findByPartenaire(Integer idPartenaire) {
         return abonnementRepository.findByPartenaireIdPartenaireAndDateFinAfter(idPartenaire, LocalDate.now())
                 .stream()
