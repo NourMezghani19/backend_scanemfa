@@ -10,5 +10,6 @@ import java.util.List;
 public interface AbonnementRepository extends JpaRepository<Abonnement, Integer> {
     List<Abonnement> findByPartenaireIdPartenaireAndDateFinAfter(Integer idPartenaire, LocalDate date);
     List<Abonnement> findByPartenaireIdPartenaireAndStatutAbonnementRefAbrev(Integer idPartenaire, String refAbrev);
+    List<Abonnement> findByPartenaireIdPartenaireIn(List<Integer> idsPartenaire);
 
 }
