@@ -17,7 +17,6 @@ import com.loyalty.backend.service.PartenaireService;
 
 import lombok.RequiredArgsConstructor;
 
-@CrossOrigin(origins = "http://localhost:5173")
 @RestController
 @RequestMapping("/api/partenaires")
 @RequiredArgsConstructor

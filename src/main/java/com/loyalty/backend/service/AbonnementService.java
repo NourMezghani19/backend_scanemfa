@@ -52,38 +52,43 @@ public class AbonnementService {
     public AbonnementDTO save(AbonnementDTO dto) {
         Abonnement a = new Abonnement();
 
-        a.setPartenaire(partenaireRepository.findById(dto.partenaire().idPartenaire())
-                .orElseThrow(() -> new EntityNotFoundException("Partenaire non trouvé")));
-        a.setTypeAbonnement(typeAbonnementRepository.findById(dto.typeAbonnement().idTypeAbonnement())
-                .orElseThrow(() -> new EntityNotFoundException("Type abonnement non trouvé")));
+    a.setPartenaire(partenaireRepository.findById(dto.partenaire().idPartenaire())
+            .orElseThrow(() -> new EntityNotFoundException("Partenaire non trouvé")));
+    var type = typeAbonnementRepository.findById(dto.typeAbonnement().idTypeAbonnement())
+            .orElseThrow(() -> new EntityNotFoundException("Type abonnement non trouvé"));
+    a.setTypeAbonnement(type);
 
-        a.setDateDebut(dto.dateDebut());
-        a.setDateFin(dto.dateFin());
-        a.setPrix(dto.prix());
-        a.setDescription(dto.description());
+    AbonnementValidator.validate(dto, type); // <-- validation ici
 
-        a.setStatutAbonnement(codeReferenceRepository.findByRefDomaineAndRefAbrev(STATUT_DOMAINE, "ACTIF")
-                .orElseThrow(() -> new EntityNotFoundException("Statut ACTIF non trouvé dans le domaine " + STATUT_DOMAINE)));
+    a.setDateDebut(dto.dateDebut());
+    a.setDateFin(dto.dateFin());
+    a.setPrix(dto.prix());
+    a.setDescription(dto.description());
 
-        return AbonnementMapper.toDTO(abonnementRepository.save(a));
-    }
+    a.setStatutAbonnement(codeReferenceRepository.findByRefDomaineAndRefAbrev(STATUT_DOMAINE, "ACTIF")
+            .orElseThrow(() -> new EntityNotFoundException("Statut ACTIF non trouvé dans le domaine " + STATUT_DOMAINE)));
+
+    return AbonnementMapper.toDTO(abonnementRepository.save(a));}
 
     // Modification d'un abonnement existant (type, dates, prix, description)
     public AbonnementDTO update(Integer id, AbonnementDTO dto) {
         Abonnement a = findEntityById(id);
+    var type = a.getTypeAbonnement();
 
-        if (dto.typeAbonnement() != null && dto.typeAbonnement().idTypeAbonnement() != null) {
-            a.setTypeAbonnement(typeAbonnementRepository.findById(dto.typeAbonnement().idTypeAbonnement())
-                    .orElseThrow(() -> new EntityNotFoundException("Type abonnement non trouvé")));
-        }
-
-        a.setDateDebut(dto.dateDebut());
-        a.setDateFin(dto.dateFin());
-        a.setPrix(dto.prix());
-        a.setDescription(dto.description());
-
-        return AbonnementMapper.toDTO(abonnementRepository.save(a));
+    if (dto.typeAbonnement() != null && dto.typeAbonnement().idTypeAbonnement() != null) {
+        type = typeAbonnementRepository.findById(dto.typeAbonnement().idTypeAbonnement())
+                .orElseThrow(() -> new EntityNotFoundException("Type abonnement non trouvé"));
+        a.setTypeAbonnement(type);
     }
+
+    AbonnementValidator.validate(dto, type); // <-- validation ici aussi
+
+    a.setDateDebut(dto.dateDebut());
+    a.setDateFin(dto.dateFin());
+    a.setPrix(dto.prix());
+    a.setDescription(dto.description());
+
+    return AbonnementMapper.toDTO(abonnementRepository.save(a));}
 
     // Bascule Activer / Désactiver (ou tout autre code du domaine STATUT_ABONNEMENT)
     public AbonnementDTO changerStatut(Integer id, String refAbrev) {
@@ -103,4 +108,5 @@ public class AbonnementService {
         return abonnementRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Abonnement introuvable : " + id));
     }
+    
 }
