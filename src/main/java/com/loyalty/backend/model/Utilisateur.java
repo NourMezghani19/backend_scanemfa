@@ -37,6 +37,7 @@ public class Utilisateur {
 
     @Column(unique = true, nullable = false)
     private String email;
-
+    
+    @Column(unique = true, nullable = false)
     private String telephone;
 }

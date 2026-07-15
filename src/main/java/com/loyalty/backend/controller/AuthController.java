@@ -1,6 +1,7 @@
 package com.loyalty.backend.controller;
 
 import com.loyalty.backend.dto.*;
+import com.loyalty.backend.exception.FieldValidationException;
 import com.loyalty.backend.mapper.AdministrateurMapper;
 import com.loyalty.backend.mapper.PartenaireMapper;
 import com.loyalty.backend.mapper.UtilisateurMapper;
@@ -22,6 +23,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -78,7 +80,7 @@ public class AuthController {
 
         return ResponseEntity.ok(new UtilisateurLoginResponse(token, UtilisateurMapper.toDTO(utilisateur.get())));
     }
- @PostMapping("/utilisateur/register")
+@PostMapping("/utilisateur/register")
 public ResponseEntity<?> registerUtilisateur(@Valid @RequestBody RegisterRequest request) {
 
     if (!request.motDePasse().equals(request.confirmMotDePasse())) {
@@ -86,9 +88,18 @@ public ResponseEntity<?> registerUtilisateur(@Valid @RequestBody RegisterRequest
                 .body(Map.of("message", "Les mots de passe ne correspondent pas"));
     }
 
+    Map<String, String> errors = new HashMap<>();
+
     if (utilisateurRepository.findByEmail(request.email()).isPresent()) {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(Map.of("message", "Un compte existe déjà avec cet email"));
+        errors.put("email", "Un compte existe déjà avec cet email");
+    }
+
+    if (utilisateurRepository.findByTelephone(request.telephone()).isPresent()) {
+        errors.put("telephone", "Un compte existe déjà avec ce numéro de téléphone");
+    }
+
+    if (!errors.isEmpty()) {
+        throw new FieldValidationException(errors);
     }
 
     CodeReference genre = codeReferenceRepository.findByRefDomaineAndRefAbrev("GENRE", request.sexe())
@@ -108,7 +119,6 @@ public ResponseEntity<?> registerUtilisateur(@Valid @RequestBody RegisterRequest
     return ResponseEntity.status(HttpStatus.CREATED)
             .body(Map.of("message", "Compte créé avec succès"));
 }
-
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@RequestHeader(value = "Authorization", required = false) String token) {
         if (token != null) {
