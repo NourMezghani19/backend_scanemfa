@@ -7,7 +7,7 @@ import com.loyalty.backend.model.CodeReference;
 
 public class AbonnementMapper {
 
-    public static AbonnementDTO toDTO(Abonnement a) {
+    public static AbonnementDTO toDTO(Abonnement a, long nbMembres) {
         return new AbonnementDTO(
             a.getIdAbonnement(),
             PartenaireMapper.toDTO(a.getPartenaire()),
@@ -17,7 +17,8 @@ public class AbonnementMapper {
             toStatutDTO(a.getStatutAbonnement()),
             a.getPrix(),
             a.getDescription(),
-            a.getDureeVisiteJours()
+            a.getDureeVisiteJours(),
+            nbMembres
         );
     }
 

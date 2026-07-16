@@ -14,7 +14,8 @@ public interface InscriptionRepository extends JpaRepository<Inscription, Intege
     List<Inscription> findByPartenaireIdPartenaire(Integer idPartenaire);
 
     List<Inscription> findByUtilisateurIdUtilisateur(Integer idUtilisateur);
-
+    long countByAbonnementIdAbonnement(Integer idAbonnement);
+    long countByAbonnementIdAbonnementAndStatutInscriptionRefAbrev(Integer idAbonnement, String refAbrev);
     @Query("""
         SELECT i FROM Inscription i
         JOIN i.utilisateur u

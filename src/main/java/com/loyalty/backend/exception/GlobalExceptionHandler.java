@@ -24,4 +24,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<?> handleFieldValidationException(FieldValidationException ex) {
         return ResponseEntity.badRequest().body(Map.of("errors", ex.getErrors()));
     }
+    @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
+    public ResponseEntity<Map<String, String>> handleIllegalState(RuntimeException ex) {
+    return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+}
 }
