@@ -1,11 +1,9 @@
 package com.loyalty.backend.controller;
 
-import com.loyalty.backend.dto.InscriptionDTO;
+import com.loyalty.backend.dto.InscriptiondetailDTO;
 import com.loyalty.backend.service.InscriptionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/inscriptions")
@@ -14,23 +12,18 @@ public class InscriptionController {
 
     private final InscriptionService inscriptionService;
 
-    @GetMapping
-    public List<InscriptionDTO> getAll() {
-        return inscriptionService.findAll();
-    }
-
     @GetMapping("/{id}")
-    public InscriptionDTO getById(@PathVariable Integer id) {
+    public InscriptiondetailDTO getById(@PathVariable Integer id) {
         return inscriptionService.findById(id);
     }
 
-    @GetMapping("/partenaire/{idPartenaire}")
-    public List<InscriptionDTO> getByPartenaire(@PathVariable Integer idPartenaire) {
-        return inscriptionService.findByPartenaire(idPartenaire);
+    @PatchMapping("/{id}/statut")
+    public InscriptiondetailDTO toggleStatut(@PathVariable Integer id) {
+        return inscriptionService.toggleStatutMembre(id);
     }
 
-    @GetMapping("/utilisateur/{idUtilisateur}")
-    public List<InscriptionDTO> getByUtilisateur(@PathVariable Integer idUtilisateur) {
-        return inscriptionService.findByUtilisateur(idUtilisateur);
+    @PatchMapping("/{id}/retirer-abonnement")
+    public InscriptiondetailDTO retirerAbonnement(@PathVariable Integer id) {
+        return inscriptionService.retirerAbonnement(id);
     }
 }
