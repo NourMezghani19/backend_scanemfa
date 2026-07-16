@@ -49,30 +49,43 @@ public class UtilisateurService {
     
 
 
-    public UtilisateurDTO updateInfos(Integer id, UpdateUtilisateurRequest request) {
-        Utilisateur utilisateur = utilisateurRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Utilisateur introuvable : " + id));
+   public UtilisateurDTO updateInfos(Integer id, UpdateUtilisateurRequest request) {
+    Utilisateur utilisateur = utilisateurRepository.findById(id)
+            .orElseThrow(() -> new EntityNotFoundException("Utilisateur introuvable : " + id));
 
-        // Vérifier que l'email n'est pas déjà utilisé par un autre utilisateur
-        utilisateurRepository.findByEmail(request.email()).ifPresent(existing -> {
-            if (!existing.getIdUtilisateur().equals(id)) {
-                throw new IllegalArgumentException("Cet email est déjà utilisé par un autre compte");
-            }
-        });
+    Map<String, String> errors = new HashMap<>();
 
-        CodeReference genre = codeReferenceRepository.findByRefDomaineAndRefAbrev("GENRE", request.sexe())
-                .orElseThrow(() -> new IllegalStateException("Référence de genre introuvable : " + request.sexe()));
+    // Vérifier que l'email n'est pas déjà utilisé par un autre utilisateur
+    utilisateurRepository.findByEmail(request.email()).ifPresent(existing -> {
+        if (!existing.getIdUtilisateur().equals(id)) {
+            errors.put("email", "Un compte existe déjà avec cet email");
+        }
+    });
 
-        utilisateur.setNom(request.nom());
-        utilisateur.setPrenom(request.prenom());
-        utilisateur.setEmail(request.email());
-        utilisateur.setTelephone(request.telephone());
-        utilisateur.setDateNaissance(request.dateNaissance());
-        utilisateur.setGenre(genre);
+    // Vérifier que le téléphone n'est pas déjà utilisé par un autre utilisateur
+    utilisateurRepository.findByTelephone(request.telephone()).ifPresent(existing -> {
+        if (!existing.getIdUtilisateur().equals(id)) {
+            errors.put("telephone", "Un compte existe déjà avec ce numéro de téléphone");
+        }
+    });
 
-        Utilisateur saved = utilisateurRepository.save(utilisateur);
-        return UtilisateurMapper.toDTO(saved);
+    if (!errors.isEmpty()) {
+        throw new FieldValidationException(errors);
     }
+
+    CodeReference genre = codeReferenceRepository.findByRefDomaineAndRefAbrev("GENRE", request.sexe())
+            .orElseThrow(() -> new IllegalStateException("Référence de genre introuvable : " + request.sexe()));
+
+    utilisateur.setNom(request.nom());
+    utilisateur.setPrenom(request.prenom());
+    utilisateur.setEmail(request.email());
+    utilisateur.setTelephone(request.telephone());
+    utilisateur.setDateNaissance(request.dateNaissance());
+    utilisateur.setGenre(genre);
+
+    Utilisateur saved = utilisateurRepository.save(utilisateur);
+    return UtilisateurMapper.toDTO(saved);
+}
 
      public void updatePassword(Integer id, UpdatePasswordRequest request) {
         Utilisateur utilisateur = utilisateurRepository.findById(id)
