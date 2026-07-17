@@ -81,56 +81,64 @@ public class AbonnementService {
         return java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), a.getDateFin());
     }
 
-    public AbonnementDTO save(AbonnementDTO dto) {
-        Abonnement a = new Abonnement();
+   public AbonnementDTO save(AbonnementDTO dto) {
+    Abonnement a = new Abonnement();
 
-        a.setPartenaire(partenaireRepository.findById(dto.partenaire().idPartenaire())
-                .orElseThrow(() -> new EntityNotFoundException("Partenaire non trouvé")));
-        var type = typeAbonnementRepository.findById(dto.typeAbonnement().idTypeAbonnement())
+    a.setPartenaire(partenaireRepository.findById(dto.partenaire().idPartenaire())
+            .orElseThrow(() -> new EntityNotFoundException("Partenaire non trouvé")));
+    var type = typeAbonnementRepository.findById(dto.typeAbonnement().idTypeAbonnement())
+            .orElseThrow(() -> new EntityNotFoundException("Type abonnement non trouvé"));
+    a.setTypeAbonnement(type);
+
+    // Tous les abonnements du même partenaire, pour détecter un doublon sur ce type
+    List<Abonnement> abonnementsExistants =
+            abonnementRepository.findByPartenaireIdPartenaire(dto.partenaire().idPartenaire());
+
+    AbonnementValidator.validate(dto, type, abonnementsExistants, null);
+
+    a.setDateDebut(dto.dateDebut());
+    a.setDateFin(dto.dateFin());
+    a.setPrix(dto.prix());
+    a.setDescription(dto.description());
+
+    a.setStatutAbonnement(codeReferenceRepository.findByRefDomaineAndRefAbrev(STATUT_DOMAINE, "ACTIF")
+            .orElseThrow(() -> new EntityNotFoundException("Statut ACTIF non trouvé")));
+
+    Abonnement saved = abonnementRepository.save(a);
+    return AbonnementMapper.toDTO(saved, 0L);
+}
+
+public AbonnementDTO update(Integer id, AbonnementDTO dto) {
+    Abonnement a = findEntityById(id);
+    var type = a.getTypeAbonnement();
+
+    if (dto.typeAbonnement() != null && dto.typeAbonnement().idTypeAbonnement() != null) {
+        type = typeAbonnementRepository.findById(dto.typeAbonnement().idTypeAbonnement())
                 .orElseThrow(() -> new EntityNotFoundException("Type abonnement non trouvé"));
         a.setTypeAbonnement(type);
+    }
 
-        AbonnementValidator.validate(dto, type);
+    List<Abonnement> abonnementsExistants =
+            abonnementRepository.findByPartenaireIdPartenaire(a.getPartenaire().getIdPartenaire());
 
-        a.setDateDebut(dto.dateDebut());
-        a.setDateFin(dto.dateFin());
-        a.setPrix(dto.prix());
-        a.setDescription(dto.description());
+    // idAbonnementEnEdition = id -> exclut cet abonnement lui-même du contrôle de doublon
+    AbonnementValidator.validate(dto, type, abonnementsExistants, id);
 
+    a.setDateDebut(dto.dateDebut());
+    a.setDateFin(dto.dateFin());
+    a.setPrix(dto.prix());
+    a.setDescription(dto.description());
+
+    boolean etaitExpire = a.getStatutAbonnement() != null
+            && "EXPIRE".equals(a.getStatutAbonnement().getRefAbrev());
+    if (etaitExpire && !dto.dateFin().isBefore(LocalDate.now())) {
         a.setStatutAbonnement(codeReferenceRepository.findByRefDomaineAndRefAbrev(STATUT_DOMAINE, "ACTIF")
                 .orElseThrow(() -> new EntityNotFoundException("Statut ACTIF non trouvé")));
-
-        Abonnement saved = abonnementRepository.save(a);
-        return AbonnementMapper.toDTO(saved, 0L); // nouvel abonnement : 0 membre
     }
 
-    public AbonnementDTO update(Integer id, AbonnementDTO dto) {
-        Abonnement a = findEntityById(id);
-        var type = a.getTypeAbonnement();
-
-        if (dto.typeAbonnement() != null && dto.typeAbonnement().idTypeAbonnement() != null) {
-            type = typeAbonnementRepository.findById(dto.typeAbonnement().idTypeAbonnement())
-                    .orElseThrow(() -> new EntityNotFoundException("Type abonnement non trouvé"));
-            a.setTypeAbonnement(type);
-        }
-
-        AbonnementValidator.validate(dto, type);
-
-        a.setDateDebut(dto.dateDebut());
-        a.setDateFin(dto.dateFin());
-        a.setPrix(dto.prix());
-        a.setDescription(dto.description());
-
-        boolean etaitExpire = a.getStatutAbonnement() != null
-                && "EXPIRE".equals(a.getStatutAbonnement().getRefAbrev());
-        if (etaitExpire && !dto.dateFin().isBefore(LocalDate.now())) {
-            a.setStatutAbonnement(codeReferenceRepository.findByRefDomaineAndRefAbrev(STATUT_DOMAINE, "ACTIF")
-                    .orElseThrow(() -> new EntityNotFoundException("Statut ACTIF non trouvé")));
-        }
-
-        Abonnement saved = abonnementRepository.save(a);
-        return toDtoAvecCompteur(saved);
-    }
+    Abonnement saved = abonnementRepository.save(a);
+    return toDtoAvecCompteur(saved);
+}
 
     // Bascule Activer/Désactiver — jamais bloqué par le nombre de membres,
     // c'est justement l'action prévue pour couper/rendre l'accès.

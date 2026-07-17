@@ -20,12 +20,36 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.badRequest().body(Map.of("errors", errors));
     }
-     @ExceptionHandler(FieldValidationException.class)
+
+    @ExceptionHandler(FieldValidationException.class)
     public ResponseEntity<?> handleFieldValidationException(FieldValidationException ex) {
         return ResponseEntity.badRequest().body(Map.of("errors", ex.getErrors()));
     }
+
+    // Erreurs de validation métier sur l'abonnement (prix, dates, doublon actif...)
+    @ExceptionHandler(AbonnementValidationException.class)
+    public ResponseEntity<?> handleAbonnementValidationException(AbonnementValidationException ex) {
+        return ResponseEntity.badRequest().body(Map.of("errors", ex.getErrors()));
+    }
+
+    // Doublon expiré trouvé : 409 avec l'id de l'abonnement expiré, pour que
+    // le front propose de l'activer au lieu d'en créer un nouveau.
+    @ExceptionHandler(AbonnementDoublonExpireException.class)
+    public ResponseEntity<Map<String, Object>> handleDoublonExpire(AbonnementDoublonExpireException ex) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("type", "DOUBLON_EXPIRE");
+        body.put("idAbonnementExpire", ex.getIdAbonnementExpire());
+        body.put("message", "Un abonnement de ce type existe déjà mais il est expiré.");
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    }
+
     @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
     public ResponseEntity<Map<String, String>> handleIllegalState(RuntimeException ex) {
-    return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
-}
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(jakarta.persistence.EntityNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleNotFound(jakarta.persistence.EntityNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", ex.getMessage()));
+    }
 }
