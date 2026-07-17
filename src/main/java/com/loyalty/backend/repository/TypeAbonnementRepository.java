@@ -1,4 +1,3 @@
-// repository/TypeAbonnementRepository.java
 package com.loyalty.backend.repository;
 
 import com.loyalty.backend.model.TypeAbonnement;

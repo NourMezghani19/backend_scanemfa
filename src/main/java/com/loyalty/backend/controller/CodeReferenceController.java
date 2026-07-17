@@ -1,4 +1,3 @@
-// controller/CodeReferenceController.java
 package com.loyalty.backend.controller;
 
 import com.loyalty.backend.model.CodeReference;

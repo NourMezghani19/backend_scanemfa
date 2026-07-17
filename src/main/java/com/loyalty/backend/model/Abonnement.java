@@ -39,7 +39,6 @@ public class Abonnement {
 
     private String description;
 
-    // duree_visite : champ calculé, pas stocké en base
     @Transient
     public long getDureeVisiteJours() {
         return ChronoUnit.DAYS.between(dateDebut, dateFin);

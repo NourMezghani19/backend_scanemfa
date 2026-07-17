@@ -26,14 +26,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(Map.of("errors", ex.getErrors()));
     }
 
-    // Erreurs de validation métier sur l'abonnement (prix, dates, doublon actif...)
     @ExceptionHandler(AbonnementValidationException.class)
     public ResponseEntity<?> handleAbonnementValidationException(AbonnementValidationException ex) {
         return ResponseEntity.badRequest().body(Map.of("errors", ex.getErrors()));
     }
 
-    // Doublon expiré trouvé : 409 avec l'id de l'abonnement expiré, pour que
-    // le front propose de l'activer au lieu d'en créer un nouveau.
+  
     @ExceptionHandler(AbonnementDoublonExpireException.class)
     public ResponseEntity<Map<String, Object>> handleDoublonExpire(AbonnementDoublonExpireException ex) {
         Map<String, Object> body = new HashMap<>();

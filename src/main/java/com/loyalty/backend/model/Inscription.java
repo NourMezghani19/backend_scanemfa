@@ -21,10 +21,10 @@ public class Inscription {
     @ManyToOne
     @JoinColumn(name = "id_partenaire", nullable = false)
     private Partenaire partenaire;
-    
+
     @ManyToOne
 @JoinColumn(name = "id_abonnement")
-private Abonnement abonnement; // nullable — un membre peut être inscrit sans abonnement payant
+private Abonnement abonnement; 
 
     @Column(name = "date_inscription")
     private LocalDateTime dateInscription = LocalDateTime.now();

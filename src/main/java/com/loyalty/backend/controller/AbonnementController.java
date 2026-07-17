@@ -28,7 +28,6 @@ public class AbonnementController {
         return abonnementService.findByUtilisateur(idUtilisateur);
     }
 
-    // Route utilisée par ListeAbonnements.jsx pour récupérer les abonnements actifs d'un partenaire
     @GetMapping("/partenaire/{idPartenaire}/actifs")
     public List<AbonnementDTO> getActifsByPartenaire(@PathVariable Integer idPartenaire) {
         return abonnementService.findByPartenaire(idPartenaire);
@@ -49,19 +48,16 @@ public class AbonnementController {
         return abonnementService.save(dto);
     }
 
-    // Modification d'un abonnement existant
     @PutMapping("/{id}")
     public AbonnementDTO update(@PathVariable Integer id, @RequestBody AbonnementDTO dto) {
         return abonnementService.update(id, dto);
     }
 
-    // Changement de statut (Activer / Désactiver) sans passer par un PUT complet
     @PatchMapping("/{id}/statut")
     public AbonnementDTO changerStatut(@PathVariable Integer id, @RequestParam String statut) {
         return abonnementService.changerStatut(id, statut);
     }
 
-    // Suppression d'un abonnement
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Integer id) {
         abonnementService.delete(id);

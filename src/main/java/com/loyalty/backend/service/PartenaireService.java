@@ -51,10 +51,8 @@ public class PartenaireService {
         return PartenaireMapper.toDTO(partenaire);
     }
 
-    // ---- Update "profil" (multipart, avec logo) ----
     public PartenaireDTO update(Integer id, PartenaireUpdateDTO dto, MultipartFile logo) {
 
-        // ---- Validation des champs (remplace la validation front du .jsx) ----
         PartenaireValidator.validateProfil(
                 dto.nomEtablissement(),
                 dto.secteurActivite(),
@@ -103,7 +101,6 @@ public class PartenaireService {
 
     public void changerMotDePasse(Integer id, String ancien, String nouveau) {
 
-        // ---- Validation du mot de passe (remplace PASS_REGEX du .jsx) ----
         PartenaireValidator.validateMotDePasse(ancien, nouveau, null);
 
         Partenaire p = partenaireRepository.findById(id)
@@ -142,7 +139,6 @@ public class PartenaireService {
         return PartenaireMapper.toDTO(saved);
     }
 
-    // ---- Update "admin" simple (JSON, sans logo) ----
     public PartenaireDTO update(Integer id, PartenaireCreateDTO request) {
         Partenaire partenaire = partenaireRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Partenaire introuvable : " + id));

@@ -53,7 +53,6 @@ public class UtilisateurService {
         Utilisateur utilisateur = utilisateurRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Utilisateur introuvable : " + id));
 
-        // Vérifier que l'email n'est pas déjà utilisé par un autre utilisateur
         utilisateurRepository.findByEmail(request.email()).ifPresent(existing -> {
             if (!existing.getIdUtilisateur().equals(id)) {
                 throw new IllegalArgumentException("Cet email est déjà utilisé par un autre compte");

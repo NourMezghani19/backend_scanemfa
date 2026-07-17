@@ -57,9 +57,7 @@ public class AbonnementValidator {
             return;
         }
 
-        // Un doublon = même type, MÊME date de début, MÊME date de fin, MÊME prix.
-        // Deux abonnements du même type mais avec des dates ou un prix différents
-        // sont des offres distinctes et ne se bloquent pas entre elles.
+     
         Abonnement doublonExact = null;
 
         for (Abonnement existant : abonnementsExistants) {
@@ -83,13 +81,12 @@ public class AbonnementValidator {
 
             if (memeDateDebut && memeDateFin && memePrix) {
                 doublonExact = existant;
-                break; // un seul exemplaire identique suffit à trancher
+                break; 
             }
         }
 
         if (doublonExact == null) {
-            return; // aucune combinaison type+dates+prix identique -> création autorisée
-        }
+            return; }
 
         String statutStocke = doublonExact.getStatutAbonnement() != null
                 ? doublonExact.getStatutAbonnement().getRefAbrev()
@@ -108,7 +105,6 @@ public class AbonnementValidator {
         }
     }
 
-    // Ajuste ces mots-clés si tes libellés de type diffèrent
     private static Integer getDureeMaxMois(TypeAbonnement type) {
         if (type == null || type.getNom() == null) return null;
         String nom = type.getNom().toLowerCase(Locale.FRENCH);

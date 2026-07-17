@@ -11,10 +11,10 @@ public record InscriptiondetailDTO(
     String email,
     String telephone,
     LocalDateTime dateInscription,
-    String statutInscription,   // ACTIF / INACTIF — accès de CE membre
-    Integer idAbonnement,       // null si aucun abonnement rattaché
+    String statutInscription,   
+    Integer idAbonnement,      
     String typeAbonnementNom,
-    String statutAbonnement,    // ACTIF / SUSPENDU / EXPIRE — le plan lui-même
+    String statutAbonnement,    
     LocalDate abonnementDateDebut,
     LocalDate abonnementDateFin,
     Float abonnementPrix

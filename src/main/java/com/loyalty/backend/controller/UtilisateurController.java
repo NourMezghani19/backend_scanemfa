@@ -98,15 +98,11 @@ public class UtilisateurController {
         }
     }
 
-    /**
-     * Vérifie que l'utilisateur authentifié correspond bien à l'id de l'URL.
-     * L'identité stockée dans le SecurityContext est du type "UTILISATEUR:5".
-     */
     private boolean isOwner(Authentication authentication, Integer id) {
         if (authentication == null || authentication.getPrincipal() == null) {
             return false;
         }
-        String identite = authentication.getPrincipal().toString(); // ex: "UTILISATEUR:5"
+        String identite = authentication.getPrincipal().toString();
         String[] parts = identite.split(":");
         if (parts.length != 2 || !"UTILISATEUR".equals(parts[0])) {
             return false;

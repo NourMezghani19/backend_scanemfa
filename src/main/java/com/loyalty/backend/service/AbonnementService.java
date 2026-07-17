@@ -61,8 +61,6 @@ public class AbonnementService {
                 .toList();
     }
 
-    // Renvoie TOUS les abonnements du partenaire, quel que soit leur statut
-    // (actif, suspendu, expiré) — le tri/filtrage par statut se fait côté front.
     public List<AbonnementDTO> findByPartenaire(Integer idPartenaire) {
         return abonnementRepository.findByPartenaireIdPartenaire(idPartenaire)
                 .stream()
@@ -90,7 +88,6 @@ public class AbonnementService {
             .orElseThrow(() -> new EntityNotFoundException("Type abonnement non trouvé"));
     a.setTypeAbonnement(type);
 
-    // Tous les abonnements du même partenaire, pour détecter un doublon sur ce type
     List<Abonnement> abonnementsExistants =
             abonnementRepository.findByPartenaireIdPartenaire(dto.partenaire().idPartenaire());
 
@@ -121,7 +118,6 @@ public AbonnementDTO update(Integer id, AbonnementDTO dto) {
     List<Abonnement> abonnementsExistants =
             abonnementRepository.findByPartenaireIdPartenaire(a.getPartenaire().getIdPartenaire());
 
-    // idAbonnementEnEdition = id -> exclut cet abonnement lui-même du contrôle de doublon
     AbonnementValidator.validate(dto, type, abonnementsExistants, id);
 
     a.setDateDebut(dto.dateDebut());
@@ -140,8 +136,6 @@ public AbonnementDTO update(Integer id, AbonnementDTO dto) {
     return toDtoAvecCompteur(saved);
 }
 
-    // Bascule Activer/Désactiver — jamais bloqué par le nombre de membres,
-    // c'est justement l'action prévue pour couper/rendre l'accès.
     public AbonnementDTO changerStatut(Integer id, String refAbrev) {
         if (!STATUTS_MODIFIABLES_MANUELLEMENT.contains(refAbrev)) {
             throw new IllegalArgumentException(
@@ -162,7 +156,6 @@ public AbonnementDTO update(Integer id, AbonnementDTO dto) {
         return toDtoAvecCompteur(saved);
     }
 
-    // Suppression bloquée si des membres sont encore rattachés à cet abonnement.
     public void delete(Integer id) {
         Abonnement a = findEntityById(id);
 
