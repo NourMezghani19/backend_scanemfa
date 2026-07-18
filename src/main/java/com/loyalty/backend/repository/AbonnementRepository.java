@@ -13,6 +13,11 @@ public interface AbonnementRepository extends JpaRepository<Abonnement, Integer>
     List<Abonnement> findByPartenaireIdPartenaireAndDateFinGreaterThanEqualAndStatutAbonnementRefAbrev(
         Integer idPartenaire, LocalDate date, String refAbrev);
         List<Abonnement> findByPartenaireIdPartenaire(Integer idPartenaire);
+          List<Abonnement> findByTypeAbonnementIdTypeAbonnement(Integer idTypeAbonnement);
+ 
+    long countByTypeAbonnementIdTypeAbonnement(Integer idTypeAbonnement);
+ 
+    void deleteByTypeAbonnementIdTypeAbonnement(Integer idTypeAbonnement);
 
 
 }

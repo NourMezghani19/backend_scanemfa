@@ -4,6 +4,7 @@ import com.loyalty.backend.model.Inscription;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -32,4 +33,15 @@ public interface InscriptionRepository extends JpaRepository<Inscription, Intege
         @Param("search") String search,
         Pageable pageable
     );
+    
+    List<Inscription> findByAbonnementIdAbonnementIn(List<Integer> idsAbonnement);
+ 
+    /**
+     * Détache les inscriptions des abonnements donnés (met id_abonnement à NULL)
+     * sans supprimer l'historique d'inscription lui-même.
+     */
+    @Modifying
+    @Query("UPDATE Inscription i SET i.abonnement = NULL WHERE i.abonnement.idAbonnement IN :idsAbonnement")
+    void detachAbonnements(@Param("idsAbonnement") List<Integer> idsAbonnement);
+
 }
