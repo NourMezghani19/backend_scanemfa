@@ -15,6 +15,7 @@ import com.loyalty.backend.dto.UpdatePasswordRequest;
 import com.loyalty.backend.dto.UpdateUtilisateurRequest;
 import com.loyalty.backend.dto.UtilisateurDTO;
 import com.loyalty.backend.dto.UtilisateurPartenaireDTO;
+import com.loyalty.backend.dto.VerificationEmailDTO;
 import com.loyalty.backend.service.UtilisateurPartenaireService;
 import com.loyalty.backend.service.UtilisateurService;
 
@@ -45,6 +46,7 @@ public class UtilisateurController {
     public List<UtilisateurDTO> getAll() {
         return utilisateurService.findAll();
     }
+    
 
     @GetMapping("/{id}")
     public UtilisateurDTO getById(@PathVariable Integer id) {
@@ -114,4 +116,43 @@ public class UtilisateurController {
             return false;
         }
     }
+   // ============================================================================
+// À REMPLACER dans ton UtilisateurController.java — la méthode
+// verifierEmail() prend maintenant Authentication pour déduire idPartenaire
+// (même pattern que InscriptionController.creerDemande), afin de vérifier
+// s'il y a un abonnement bloquant chez CE partenaire précis.
+//
+// Import à ajouter : org.springframework.security.core.Authentication
+// (déjà présent chez toi pour updateInfos/updatePassword)
+// ============================================================================
+
+@GetMapping("/verifier-email")
+public VerificationEmailDTO verifierEmail(
+        @RequestParam(name = "email") String email,
+        Authentication authentication) {
+    Integer idPartenaire = extraireIdPartenaire(authentication);
+    return utilisateurService.verifierEmail(email, idPartenaire);
+}
+
+/**
+ * Même pattern que InscriptionController.extraireIdPartenaire : le principal
+ * est une chaîne "ROLE:id" (ex: "PARTENAIRE:1"). Retourne null si
+ * l'appelant n'est pas un partenaire authentifié (la vérification d'email
+ * reste possible, juste sans le contrôle d'abonnement bloquant).
+ */
+private Integer extraireIdPartenaire(Authentication authentication) {
+    if (authentication == null || authentication.getPrincipal() == null) {
+        return null;
+    }
+    String identite = authentication.getPrincipal().toString();
+    String[] parts = identite.split(":");
+    if (parts.length != 2 || !"PARTENAIRE".equals(parts[0])) {
+        return null;
+    }
+    try {
+        return Integer.valueOf(parts[1]);
+    } catch (NumberFormatException e) {
+        return null;
+    }
+}
 }

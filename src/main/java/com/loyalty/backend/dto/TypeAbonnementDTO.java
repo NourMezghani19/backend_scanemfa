@@ -4,5 +4,5 @@ public record TypeAbonnementDTO(
     Integer idTypeAbonnement,
     PartenaireDTO partenaire,
     String nom,
-    long nombreAbonnements
+    Long nombreAbonnements
 ) {}

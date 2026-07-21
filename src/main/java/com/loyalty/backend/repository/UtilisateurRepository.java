@@ -8,4 +8,6 @@ import com.loyalty.backend.model.Utilisateur;
 
 public interface UtilisateurRepository extends JpaRepository<Utilisateur, Integer> {
     Optional<Utilisateur> findByEmail(String email);
+        Optional<Utilisateur> findByTelephone(String telephone);
+
 }

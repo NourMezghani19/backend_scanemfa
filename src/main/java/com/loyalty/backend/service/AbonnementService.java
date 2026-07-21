@@ -1,8 +1,11 @@
 package com.loyalty.backend.service;
 
 import com.loyalty.backend.dto.AbonnementDTO;
+import com.loyalty.backend.dto.ReactivationAbonnementDTO;
 import com.loyalty.backend.mapper.AbonnementMapper;
 import com.loyalty.backend.model.Abonnement;
+import com.loyalty.backend.model.CodeReference;
+import com.loyalty.backend.model.Inscription;
 import com.loyalty.backend.repository.*;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -10,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 @Service
@@ -37,38 +41,21 @@ public class AbonnementService {
         return toDtoAvecCompteur(a);
     }
 
-    public List<AbonnementDTO> findByUtilisateur(Integer idUtilisateur) {
-        List<Integer> idsPartenaire = inscriptionRepository
-                .findByUtilisateurIdUtilisateur(idUtilisateur)
-                .stream()
-                .filter(inscription -> {
-                    var statut = inscription.getStatutInscription();
-                    if (statut == null) return false;
-                    String valeur = statut.getRefValeur() != null ? statut.getRefValeur().toLowerCase() : "";
-                    String abrev = statut.getRefAbrev() != null ? statut.getRefAbrev().toLowerCase() : "";
-                    return valeur.equals("actif") || abrev.equals("a");
-                })
-                .map(inscription -> inscription.getPartenaire().getIdPartenaire())
-                .distinct()
-                .toList();
-
-        if (idsPartenaire.isEmpty()) {
-            return List.of();
-        }
-        return abonnementRepository.findByPartenaireIdPartenaireIn(idsPartenaire)
-                .stream()
-                .map(this::toDtoAvecCompteur)
-                .toList();
-    }
-
-    public List<AbonnementDTO> findByPartenaire(Integer idPartenaire) {
-        return abonnementRepository.findByPartenaireIdPartenaire(idPartenaire)
-                .stream()
-                .map(this::synchroniserStatutExpiration)
-                .map(this::toDtoAvecCompteur)
-                .toList();
-    }
-
+   public List<AbonnementDTO> findByUtilisateur(Integer idUtilisateur) {
+    return inscriptionRepository.findByUtilisateurIdUtilisateur(idUtilisateur)
+            .stream()
+            .filter(inscription -> {
+                var statut = inscription.getStatutInscription();
+                if (statut == null) return false;
+                String valeur = statut.getRefValeur() != null ? statut.getRefValeur().toLowerCase() : "";
+                String abrev = statut.getRefAbrev() != null ? statut.getRefAbrev().toLowerCase() : "";
+                return valeur.equals("actif") || abrev.equals("a");
+            })
+            .map(Inscription::getAbonnement)
+            .filter(Objects::nonNull) // inscription sans abonnement (ex: demande refusée) -> pas de carte
+            .map(this::toDtoAvecCompteur)
+            .toList();
+}
     public boolean verifierValidite(Integer id) {
         Abonnement a = findEntityById(id);
         return !a.getDateFin().isBefore(LocalDate.now());
@@ -191,4 +178,37 @@ public AbonnementDTO update(Integer id, AbonnementDTO dto) {
         return abonnementRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Abonnement introuvable : " + id));
     }
+    public AbonnementDTO reactiver(Integer id, ReactivationAbonnementDTO request) {
+    Abonnement a = findEntityById(id);
+ 
+    boolean estSuspendu = a.getStatutAbonnement() != null
+            && "SUSPENDU".equals(a.getStatutAbonnement().getRefAbrev());
+    if (!estSuspendu) {
+        throw new IllegalStateException(
+                "Seul un abonnement SUSPENDU peut être réactivé via cette action.");
+    }
+ 
+    if (request.dateFin().isBefore(request.dateDebut())) {
+        throw new IllegalArgumentException("La date de fin doit être après la date de début.");
+    }
+    if (request.dateFin().isBefore(LocalDate.now())) {
+        throw new IllegalStateException("La nouvelle date de fin doit être dans le futur.");
+    }
+ 
+    a.setDateDebut(request.dateDebut());
+    a.setDateFin(request.dateFin());
+    a.setStatutAbonnement(codeReferenceRepository.findByRefDomaineAndRefAbrev(STATUT_DOMAINE, "ACTIF")
+            .orElseThrow(() -> new EntityNotFoundException("Statut ACTIF non trouvé")));
+ 
+    Abonnement saved = abonnementRepository.save(a);
+    return toDtoAvecCompteur(saved);
+}
+public List<AbonnementDTO> findByPartenaire(Integer idPartenaire) {
+    return abonnementRepository.findByPartenaireIdPartenaireAndEstModeleTrue(idPartenaire)
+            .stream()
+            .map(this::synchroniserStatutExpiration)
+            .map(this::toDtoAvecCompteur)
+            .toList();
+}
+
 }

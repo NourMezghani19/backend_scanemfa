@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface InscriptionRepository extends JpaRepository<Inscription, Integer> {
 
@@ -43,5 +44,11 @@ public interface InscriptionRepository extends JpaRepository<Inscription, Intege
     @Modifying
     @Query("UPDATE Inscription i SET i.abonnement = NULL WHERE i.abonnement.idAbonnement IN :idsAbonnement")
     void detachAbonnements(@Param("idsAbonnement") List<Integer> idsAbonnement);
+   boolean existsByUtilisateur_IdUtilisateurAndPartenaire_IdPartenaireAndAbonnement_StatutAbonnement_RefAbrev(
+        Integer idUtilisateur, Integer idPartenaire, String refAbrev);
 
-}
+Optional<Inscription> findByUtilisateur_IdUtilisateurAndPartenaire_IdPartenaire(
+        Integer idUtilisateur, Integer idPartenaire);
+
+List<Inscription> findByUtilisateur_IdUtilisateurAndAbonnement_StatutAbonnement_RefAbrev(
+        Integer idUtilisateur, String refAbrev);}

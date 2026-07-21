@@ -18,6 +18,7 @@ public interface AbonnementRepository extends JpaRepository<Abonnement, Integer>
     long countByTypeAbonnementIdTypeAbonnement(Integer idTypeAbonnement);
  
     void deleteByTypeAbonnementIdTypeAbonnement(Integer idTypeAbonnement);
-
-
+    List<Abonnement> findByPartenaireIdPartenaireAndDateFinGreaterThanEqualAndStatutAbonnementRefAbrevAndEstModeleTrue(
+    Integer idPartenaire, LocalDate date, String refAbrev);
+List<Abonnement> findByPartenaireIdPartenaireAndEstModeleTrue(Integer idPartenaire);
 }

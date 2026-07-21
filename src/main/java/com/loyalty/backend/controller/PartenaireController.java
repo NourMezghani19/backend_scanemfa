@@ -13,7 +13,9 @@ import com.loyalty.backend.dto.ChangePasswordRequest;
 import com.loyalty.backend.dto.PartenaireCreateDTO;
 import com.loyalty.backend.dto.PartenaireDTO;
 import com.loyalty.backend.dto.PartenaireUpdateDTO;
+import com.loyalty.backend.dto.VerificationEmailDTO;
 import com.loyalty.backend.service.PartenaireService;
+import com.loyalty.backend.service.UtilisateurService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -23,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 public class PartenaireController {
 
     private final PartenaireService partenaireService;
+    private final UtilisateurService utilisateurService;
 
     @GetMapping
     public List<PartenaireDTO> getAll() {
@@ -83,5 +86,28 @@ public class PartenaireController {
     public ResponseEntity<Void> delete(@PathVariable Integer id) {
         partenaireService.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Vérifie si un compte utilisateur existe pour l'email donné, et si
+     * le partenaire connecté a déjà un abonnement bloquant pour lui.
+     * Utilisé par le formulaire "Ajouter un utilisateur" côté partenaire,
+     * avant d'autoriser la saisie du type d'abonnement / prix / dates.
+     *
+     * GET /api/partenaires/verifier-email?email=client@mail.tn
+     */
+    @GetMapping("/verifier-email")
+    public ResponseEntity<VerificationEmailDTO> verifierEmail(
+            @RequestParam String email,
+            Authentication authentication) {
+
+        String identite = (String) authentication.getPrincipal();
+        String[] parts = identite.split(":");
+        Integer idPartenaire = (parts.length == 2 && "PARTENAIRE".equals(parts[0]))
+                ? Integer.valueOf(parts[1])
+                : null;
+
+        VerificationEmailDTO resultat = utilisateurService.verifierEmail(email, idPartenaire);
+        return ResponseEntity.ok(resultat);
     }
 }

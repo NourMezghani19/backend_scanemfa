@@ -1,6 +1,7 @@
 package com.loyalty.backend.controller;
 
 import com.loyalty.backend.dto.*;
+import com.loyalty.backend.exception.FieldValidationException;
 import com.loyalty.backend.mapper.AdministrateurMapper;
 import com.loyalty.backend.mapper.PartenaireMapper;
 import com.loyalty.backend.mapper.UtilisateurMapper;
@@ -12,7 +13,8 @@ import com.loyalty.backend.repository.AdministrateurRepository;
 import com.loyalty.backend.repository.CodeReferenceRepository;
 import com.loyalty.backend.repository.PartenaireRepository;
 import com.loyalty.backend.repository.UtilisateurRepository;
-import com.loyalty.backend.service.LoginValidator;
+import com.loyalty.backend.service.EmailBienvenuMembreService;
+import com.loyalty.backend.service.PasswordResetService;
 import com.loyalty.backend.service.SessionService;
 
 import jakarta.validation.Valid;
@@ -28,6 +30,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+@CrossOrigin(origins = "http://localhost:5173")
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
@@ -38,11 +41,11 @@ public class AuthController {
     private final UtilisateurRepository utilisateurRepository;
     private final CodeReferenceRepository codeReferenceRepository;
     private final SessionService sessionService;
+    private final EmailBienvenuMembreService emailBienvenuMembreService;
+    private final PasswordResetService passwordResetService;
 
     @PostMapping("/admin/login")
     public ResponseEntity<?> loginAdmin(@RequestBody LoginRequest request) {
-        LoginValidator.validate(request.getEmail(), request.getMotDePasse());
-
         Optional<Administrateur> admin = administrateurRepository.findByEmail(request.getEmail());
 
         if (admin.isEmpty() || !DigestUtils.sha256Hex(request.getMotDePasse()).equals(admin.get().getMotDePasse())) {
@@ -57,11 +60,10 @@ public class AuthController {
 
     @PostMapping("/partenaire/login")
     public ResponseEntity<?> loginPartenaire(@RequestBody LoginRequest request) {
-        LoginValidator.validate(request.getEmail(), request.getMotDePasse());
-
         Optional<Partenaire> partenaire = partenaireRepository.findByEmailContact(request.getEmail());
 
-        if (partenaire.isEmpty() || !DigestUtils.sha256Hex(request.getMotDePasse()).equals(partenaire.get().getMotDePasse())) {
+        if (partenaire.isEmpty()
+                || !DigestUtils.sha256Hex(request.getMotDePasse()).equals(partenaire.get().getMotDePasse())) {
             return unauthorized();
         }
 
@@ -73,11 +75,10 @@ public class AuthController {
 
     @PostMapping("/utilisateur/login")
     public ResponseEntity<?> loginUtilisateur(@RequestBody LoginRequest request) {
-        LoginValidator.validate(request.getEmail(), request.getMotDePasse());
-
         Optional<Utilisateur> utilisateur = utilisateurRepository.findByEmail(request.getEmail());
 
-        if (utilisateur.isEmpty() || !DigestUtils.sha256Hex(request.getMotDePasse()).equals(utilisateur.get().getMotDePasse())) {
+        if (utilisateur.isEmpty()
+                || !DigestUtils.sha256Hex(request.getMotDePasse()).equals(utilisateur.get().getMotDePasse())) {
             return unauthorized();
         }
 
@@ -95,9 +96,18 @@ public class AuthController {
                     .body(Map.of("message", "Les mots de passe ne correspondent pas"));
         }
 
+        Map<String, String> errors = new HashMap<>();
+
         if (utilisateurRepository.findByEmail(request.email()).isPresent()) {
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(Map.of("message", "Un compte existe déjà avec cet email"));
+            errors.put("email", "Un compte existe déjà avec cet email");
+        }
+
+        if (utilisateurRepository.findByTelephone(request.telephone()).isPresent()) {
+            errors.put("telephone", "Un compte existe déjà avec ce numéro de téléphone");
+        }
+
+        if (!errors.isEmpty()) {
+            throw new FieldValidationException(errors);
         }
 
         CodeReference genre = codeReferenceRepository.findByRefDomaineAndRefAbrev("GENRE", request.sexe())
@@ -112,7 +122,9 @@ public class AuthController {
         utilisateur.setGenre(genre);
         utilisateur.setMotDePasse(DigestUtils.sha256Hex(request.motDePasse()));
 
-        utilisateurRepository.save(utilisateur);
+        Utilisateur saved = utilisateurRepository.save(utilisateur); // ✏️ on garde la référence "saved"
+
+        emailBienvenuMembreService.envoyerBienvenueMembre(saved); // ➕ envoi de l'email de bienvenue
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(Map.of("message", "Compte créé avec succès"));
@@ -130,4 +142,29 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(Map.of("message", "Identifiant ou mot de passe incorrect"));
     }
+
+    @PostMapping("/utilisateur/forgot-password")
+    public ResponseEntity<?> forgotPassword(@RequestBody ForgotPasswordRequest request) {
+        passwordResetService.demanderReinitialisation(request.email());
+        return ResponseEntity.ok(Map.of("message", "Un code de vérification a été envoyé à votre email."));
+    }
+
+    @PostMapping("/utilisateur/verify-code")
+    public ResponseEntity<?> verifyCode(@RequestBody VerifyCodeRequest request) {
+        passwordResetService.verifierCode(request.email(), request.code());
+        return ResponseEntity.ok(Map.of("message", "Code valide."));
+    }
+
+    @PostMapping("/utilisateur/resend-code")
+    public ResponseEntity<?> resendCode(@RequestBody ResendCodeRequest request) {
+        passwordResetService.renvoyerCode(request.email());
+        return ResponseEntity.ok(Map.of("message", "Un nouveau code a été envoyé."));
+    }
+
+    @PostMapping("/utilisateur/reset-password")
+    public ResponseEntity<?> resetPassword(@RequestBody ResetPasswordRequest request) {
+        passwordResetService.reinitialiserMotDePasse(request);
+        return ResponseEntity.ok(Map.of("message", "Mot de passe réinitialisé avec succès."));
+    }
+
 }

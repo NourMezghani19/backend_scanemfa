@@ -1,118 +1,86 @@
 package com.loyalty.backend.service;
 
 import com.loyalty.backend.dto.AbonnementDTO;
-import com.loyalty.backend.exception.AbonnementValidationException;
-import com.loyalty.backend.exception.AbonnementDoublonExpireException;
 import com.loyalty.backend.model.Abonnement;
 import com.loyalty.backend.model.TypeAbonnement;
 
 import java.time.LocalDate;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.Set;
 
+/**
+ * Règles de validation métier pour la création/modification d'un abonnement
+ * (les entrées catalogue du partenaire — pas les inscriptions individuelles).
+ */
 public class AbonnementValidator {
+
+    // Statuts qui ne bloquent PAS la création d'un nouvel abonnement sur la
+    // même période : un abonnement expiré ou refusé "libère" la période.
+    private static final Set<String> STATUTS_NON_BLOQUANTS = Set.of("EXPIRE", "REFUSE");
 
     public static void validate(
             AbonnementDTO dto,
             TypeAbonnement type,
             List<Abonnement> abonnementsExistants,
-            Integer idAbonnementEnEdition
+            Integer idEnCoursDeModification
     ) {
-        Map<String, String> errors = new HashMap<>();
-
+        if (dto.dateDebut() == null || dto.dateFin() == null) {
+            throw new IllegalArgumentException("Les dates de début et de fin sont obligatoires.");
+        }
+        if (!dto.dateFin().isAfter(dto.dateDebut())) {
+            throw new IllegalArgumentException("La date de fin doit être après la date de début.");
+        }
         if (dto.prix() == null || dto.prix() <= 0) {
-            errors.put("prix", "Le prix doit être supérieur à 0.");
+            throw new IllegalArgumentException("Le prix doit être supérieur à 0.");
         }
 
-        if (dto.dateDebut() == null) {
-            errors.put("dateDebut", "La date de début est obligatoire.");
-        }
-        if (dto.dateFin() == null) {
-            errors.put("dateFin", "La date de fin est obligatoire.");
-        }
-
-        if (dto.dateDebut() != null && dto.dateFin() != null) {
-            if (!dto.dateFin().isAfter(dto.dateDebut())) {
-                errors.put("dateFin", "La date de fin doit être après la date de début.");
-            } else {
-                Integer dureeMaxMois = getDureeMaxMois(type);
-                if (dureeMaxMois != null) {
-                    LocalDate maxDateFin = dto.dateDebut().plusMonths(dureeMaxMois);
-                    if (dto.dateFin().isAfter(maxDateFin)) {
-                        errors.put("dateFin",
-                                "Pour ce type, la durée ne peut pas dépasser " + dureeMaxMois + " mois.");
-                    }
-                }
-            }
-        }
-
-        if (!errors.isEmpty()) {
-            throw new AbonnementValidationException(errors);
-        }
-
-        if (type == null || abonnementsExistants == null
-                || dto.dateDebut() == null || dto.dateFin() == null || dto.prix() == null) {
-            return;
-        }
-
-     
-        Abonnement doublonExact = null;
-
-        for (Abonnement existant : abonnementsExistants) {
-            boolean estLuiMeme = idAbonnementEnEdition != null
-                    && existant.getIdAbonnement().equals(idAbonnementEnEdition);
-            if (estLuiMeme) {
-                continue;
-            }
-
-            boolean memeType = existant.getTypeAbonnement() != null
-                    && existant.getTypeAbonnement().getIdTypeAbonnement()
-                            .equals(type.getIdTypeAbonnement());
-            if (!memeType) {
-                continue;
-            }
-
-            boolean memeDateDebut = dto.dateDebut().equals(existant.getDateDebut());
-            boolean memeDateFin = dto.dateFin().equals(existant.getDateFin());
-            boolean memePrix = existant.getPrix() != null
-                    && Float.compare(existant.getPrix(), dto.prix()) == 0;
-
-            if (memeDateDebut && memeDateFin && memePrix) {
-                doublonExact = existant;
-                break; 
-            }
-        }
-
-        if (doublonExact == null) {
-            return; }
-
-        String statutStocke = doublonExact.getStatutAbonnement() != null
-                ? doublonExact.getStatutAbonnement().getRefAbrev()
-                : null;
-        boolean dateFinDepassee = doublonExact.getDateFin() != null
-                && doublonExact.getDateFin().isBefore(LocalDate.now());
-        boolean estExpireEffectif = "EXPIRE".equals(statutStocke) || dateFinDepassee;
-
-        if (estExpireEffectif) {
-            throw new AbonnementDoublonExpireException(doublonExact.getIdAbonnement());
-        } else {
-            Map<String, String> doublonError = new HashMap<>();
-            doublonError.put("idTypeAbonnement",
-                    "Un abonnement identique (même type, mêmes dates, même prix) existe déjà. Modifiez-le plutôt que d'en créer un nouveau.");
-            throw new AbonnementValidationException(doublonError);
-        }
+        verifierChevauchement(dto, abonnementsExistants, idEnCoursDeModification);
     }
 
-    private static Integer getDureeMaxMois(TypeAbonnement type) {
-        if (type == null || type.getNom() == null) return null;
-        String nom = type.getNom().toLowerCase(Locale.FRENCH);
+    /**
+     * Empêche deux abonnements du même partenaire (tous types confondus) de
+     * se chevaucher sur leurs dates, tant que l'un des deux n'est pas
+     * EXPIRE/REFUSE. Exemple : un abonnement du 22/02 au 22/03 empêche tout
+     * nouvel abonnement dont l'intervalle croise cette période ; un nouvel
+     * abonnement peut démarrer à partir du 22/03 (inclus) sans problème.
+     */
+    private static void verifierChevauchement(
+            AbonnementDTO dto,
+            List<Abonnement> abonnementsExistants,
+            Integer idEnCoursDeModification
+    ) {
+        LocalDate nouveauDebut = dto.dateDebut();
+        LocalDate nouveauFin = dto.dateFin();
 
-        if (nom.contains("mensuel")) return 1;
-        if (nom.contains("trimestriel")) return 3;
-        if (nom.contains("semestriel")) return 6;
-        if (nom.contains("annuel")) return 12;
-        return null;
+        for (Abonnement existant : abonnementsExistants) {
+            // On ignore l'abonnement qu'on est en train de modifier lui-même
+            if (idEnCoursDeModification != null
+                    && idEnCoursDeModification.equals(existant.getIdAbonnement())) {
+                continue;
+            }
+
+            String statutExistant = existant.getStatutAbonnement() != null
+                    ? existant.getStatutAbonnement().getRefAbrev()
+                    : null;
+            if (STATUTS_NON_BLOQUANTS.contains(statutExistant)) {
+                continue;
+            }
+
+            LocalDate existantDebut = existant.getDateDebut();
+            LocalDate existantFin = existant.getDateFin();
+
+            // Chevauchement strict : le nouveau peut commencer exactement
+            // le jour où l'ancien se termine (pas de conflit ce jour-là).
+            boolean chevauche = nouveauDebut.isBefore(existantFin)
+                    && nouveauFin.isAfter(existantDebut);
+
+            if (chevauche) {
+                throw new IllegalStateException(
+                        "Cette période chevauche un abonnement existant (" + existantDebut
+                        + " → " + existantFin + ", statut " + statutExistant
+                        + "). Attendez son expiration ou choisissez des dates qui ne se chevauchent pas."
+                );
+            }
+        }
     }
 }
