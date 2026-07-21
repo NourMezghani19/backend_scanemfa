@@ -42,11 +42,6 @@ public class PartenaireController {
         return partenaireService.update(id, dto, logo);
     }
 
-    @PutMapping("/{id}")
-    public PartenaireDTO update(@PathVariable Integer id, @RequestBody PartenaireCreateDTO request) {
-        return partenaireService.update(id, request);
-    }
-
     @PutMapping("/{id}/mot-de-passe")
     public ResponseEntity<?> changerMotDePasse(
             @PathVariable Integer id,
@@ -73,9 +68,11 @@ public class PartenaireController {
         }
     }
 
-    @PostMapping
-    public ResponseEntity<PartenaireDTO> create(@RequestBody PartenaireCreateDTO request) {
-        PartenaireDTO created = partenaireService.create(request);
+    @PostMapping(consumes = {"multipart/form-data"})
+    public ResponseEntity<PartenaireDTO> create(
+            @RequestPart("data") PartenaireCreateDTO request,
+            @RequestPart(value = "logo", required = false) MultipartFile logo) {
+        PartenaireDTO created = partenaireService.create(request, logo);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
