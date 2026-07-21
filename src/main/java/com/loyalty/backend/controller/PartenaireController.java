@@ -14,8 +14,8 @@ import com.loyalty.backend.dto.PartenaireCreateDTO;
 import com.loyalty.backend.dto.PartenaireDTO;
 import com.loyalty.backend.dto.PartenaireUpdateDTO;
 import com.loyalty.backend.dto.VerificationEmailDTO;
-import com.loyalty.backend.service.PartenaireService;
 import com.loyalty.backend.service.UtilisateurService;
+import com.loyalty.backend.service.PartenaireService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -25,7 +25,7 @@ import lombok.RequiredArgsConstructor;
 public class PartenaireController {
 
     private final PartenaireService partenaireService;
-    private final UtilisateurService utilisateurService;
+    private final UtilisateurService utilisateurService;  // <-- ajouté
 
     @GetMapping
     public List<PartenaireDTO> getAll() {
@@ -43,11 +43,6 @@ public class PartenaireController {
             @RequestPart("data") PartenaireUpdateDTO dto,
             @RequestPart(value = "logo", required = false) MultipartFile logo) {
         return partenaireService.update(id, dto, logo);
-    }
-
-    @PutMapping("/{id}")
-    public PartenaireDTO update(@PathVariable Integer id, @RequestBody PartenaireCreateDTO request) {
-        return partenaireService.update(id, request);
     }
 
     @PutMapping("/{id}/mot-de-passe")
@@ -76,9 +71,11 @@ public class PartenaireController {
         }
     }
 
-    @PostMapping
-    public ResponseEntity<PartenaireDTO> create(@RequestBody PartenaireCreateDTO request) {
-        PartenaireDTO created = partenaireService.create(request);
+    @PostMapping(consumes = {"multipart/form-data"})
+    public ResponseEntity<PartenaireDTO> create(
+            @RequestPart("data") PartenaireCreateDTO request,
+            @RequestPart(value = "logo", required = false) MultipartFile logo) {
+        PartenaireDTO created = partenaireService.create(request, logo);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
@@ -87,15 +84,6 @@ public class PartenaireController {
         partenaireService.delete(id);
         return ResponseEntity.noContent().build();
     }
-
-    /**
-     * Vérifie si un compte utilisateur existe pour l'email donné, et si
-     * le partenaire connecté a déjà un abonnement bloquant pour lui.
-     * Utilisé par le formulaire "Ajouter un utilisateur" côté partenaire,
-     * avant d'autoriser la saisie du type d'abonnement / prix / dates.
-     *
-     * GET /api/partenaires/verifier-email?email=client@mail.tn
-     */
     @GetMapping("/verifier-email")
     public ResponseEntity<VerificationEmailDTO> verifierEmail(
             @RequestParam String email,
