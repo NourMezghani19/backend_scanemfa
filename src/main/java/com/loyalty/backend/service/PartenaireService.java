@@ -100,7 +100,6 @@ public class PartenaireService {
 
     public void changerMotDePasse(Integer id, String ancien, String nouveau) {
 
-        // ---- Validation du mot de passe (remplace PASS_REGEX du .jsx) ----
         PartenaireValidator.validateMotDePasse(ancien, nouveau, null);
 
         Partenaire p = partenaireRepository.findById(id)
@@ -135,7 +134,6 @@ public class PartenaireService {
         partenaire.setMotDePasse(DigestUtils.sha256Hex(motDePasseGenere));
         partenaire.setDateCreation(LocalDateTime.now());
 
-        //Enregistrement direct du logo
         if (logo != null && !logo.isEmpty()) {
             try {
                 String extension = "";

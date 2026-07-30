@@ -1,26 +1,24 @@
 package com.loyalty.backend.service;
 
 import com.loyalty.backend.dto.AbonnementDTO;
+import com.loyalty.backend.dto.TypeAbonnementDTO;
 import com.loyalty.backend.model.Abonnement;
-import com.loyalty.backend.model.TypeAbonnement;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Set;
 
 /**
- * Règles de validation métier pour la création/modification d'un abonnement
- * (les entrées catalogue du partenaire — pas les inscriptions individuelles).
+ * Règles de validation métier pour la création/modification d'un abonnement.
  */
 public class AbonnementValidator {
 
-    // Statuts qui ne bloquent PAS la création d'un nouvel abonnement sur la
-    // même période : un abonnement expiré ou refusé "libère" la période.
     private static final Set<String> STATUTS_NON_BLOQUANTS = Set.of("EXPIRE", "REFUSE");
 
     public static void validate(
             AbonnementDTO dto,
-            TypeAbonnement type,
+            TypeAbonnementDTO type,
             List<Abonnement> abonnementsExistants,
             Integer idEnCoursDeModification
     ) {
@@ -34,31 +32,55 @@ public class AbonnementValidator {
             throw new IllegalArgumentException("Le prix doit être supérieur à 0.");
         }
 
-        verifierChevauchement(dto, abonnementsExistants, idEnCoursDeModification);
+        // 1. Validation de la durée maximale selon le type
+        validerDureeMaximales(dto.dateDebut(), dto.dateFin(), type);
+
+        // 2. Vérification du chevauchement (filtré STRICTEMENT par le même type)
+        verifierChevauchement(dto, type, abonnementsExistants, idEnCoursDeModification);
     }
 
     /**
-     * Empêche deux abonnements du même partenaire (tous types confondus) de
-     * se chevaucher sur leurs dates, tant que l'un des deux n'est pas
-     * EXPIRE/REFUSE. Exemple : un abonnement du 22/02 au 22/03 empêche tout
-     * nouvel abonnement dont l'intervalle croise cette période ; un nouvel
-     * abonnement peut démarrer à partir du 22/03 (inclus) sans problème.
+     * Vérifie que la période ne dépasse pas la durée autorisée selon le nom du type.
+     */
+    private static void validerDureeMaximales(LocalDate dateDebut, LocalDate dateFin, TypeAbonnementDTO type) {
+        if (type == null || type.nom() == null) return;
+
+        String nomType = type.nom().toLowerCase();
+        long jours = ChronoUnit.DAYS.between(dateDebut, dateFin);
+
+        if (nomType.contains("mensuel") && jours > 31) {
+            throw new IllegalArgumentException("Un abonnement de type Mensuel ne peut pas dépasser 1 mois (31 jours).");
+        } else if (nomType.contains("trimestriel") && jours > 93) {
+            throw new IllegalArgumentException("Un abonnement de type Trimestriel ne peut pas dépasser 3 mois (93 jours).");
+        } else if (nomType.contains("semestriel") && jours > 184) {
+            throw new IllegalArgumentException("Un abonnement de type Semestriel ne peut pas dépasser 6 mois (184 jours).");
+        } else if (nomType.contains("annuel") && jours > 366) {
+            throw new IllegalArgumentException("Un abonnement de type Annuel ne peut pas dépasser 1 an (366 jours).");
+        }
+    }
+
+    /**
+     * Empêche deux abonnements DU MÊME TYPE d'un même partenaire de se chevaucher.
      */
     private static void verifierChevauchement(
             AbonnementDTO dto,
+            TypeAbonnementDTO type,
             List<Abonnement> abonnementsExistants,
             Integer idEnCoursDeModification
     ) {
         LocalDate nouveauDebut = dto.dateDebut();
         LocalDate nouveauFin = dto.dateFin();
 
+        Integer idNouveauType = (type != null) ? type.idTypeAbonnement() : null;
+
         for (Abonnement existant : abonnementsExistants) {
-            // On ignore l'abonnement qu'on est en train de modifier lui-même
+            // Ignorer l'abonnement en cours de modification
             if (idEnCoursDeModification != null
                     && idEnCoursDeModification.equals(existant.getIdAbonnement())) {
                 continue;
             }
 
+            // Ignorer si le statut est non bloquant (EXPIRE, REFUSE)
             String statutExistant = existant.getStatutAbonnement() != null
                     ? existant.getStatutAbonnement().getRefAbrev()
                     : null;
@@ -66,19 +88,32 @@ public class AbonnementValidator {
                 continue;
             }
 
+            // Récupération de l'ID du type de l'abonnement existant
+            Integer idTypeExistant = existant.getTypeAbonnement() != null 
+                    ? existant.getTypeAbonnement().getIdTypeAbonnement() 
+                    : null;
+
+            // SI LES TYPES SONT DIFFÉRENTS : On ignore le chevauchement (autorisé)
+            if (idTypeExistant != null && idNouveauType != null && !idTypeExistant.equals(idNouveauType)) {
+                continue;
+            }
+
             LocalDate existantDebut = existant.getDateDebut();
             LocalDate existantFin = existant.getDateFin();
 
-            // Chevauchement strict : le nouveau peut commencer exactement
-            // le jour où l'ancien se termine (pas de conflit ce jour-là).
+            // Vérification de la superposition des dates
             boolean chevauche = nouveauDebut.isBefore(existantFin)
                     && nouveauFin.isAfter(existantDebut);
 
             if (chevauche) {
+                String nomTypeDisplay = existant.getTypeAbonnement() != null 
+                        ? existant.getTypeAbonnement().getNom() 
+                        : "ce type";
+
                 throw new IllegalStateException(
-                        "Cette période chevauche un abonnement existant (" + existantDebut
-                        + " → " + existantFin + ", statut " + statutExistant
-                        + "). Attendez son expiration ou choisissez des dates qui ne se chevauchent pas."
+                        "Cette période chevauche un abonnement existant de type « " + nomTypeDisplay + " » (" 
+                        + existantDebut + " → " + existantFin + ", statut " + statutExistant
+                        + "). Choisissez d'autres dates ou attendez son expiration."
                 );
             }
         }

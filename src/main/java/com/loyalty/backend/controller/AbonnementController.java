@@ -68,11 +68,14 @@ public class AbonnementController {
         return abonnementService.update(id, dto);
     }
 
-    @PatchMapping("/{id}/statut")
-    public AbonnementDTO changerStatut(@PathVariable Integer id, @RequestParam String statut) {
-        return abonnementService.changerStatut(id, statut);
-    }
-
+   @PatchMapping("/{id}/statut")
+public ResponseEntity<AbonnementDTO> changerStatut(
+        @PathVariable Integer id, 
+        @RequestParam("statut") String statut) {
+    
+    AbonnementDTO dto = abonnementService.changerStatut(id, statut);
+    return ResponseEntity.ok(dto);
+}
     @PatchMapping("/{id}/reactiver")
     public AbonnementDTO reactiver(@PathVariable Integer id, @RequestBody ReactivationAbonnementDTO request) {
         return abonnementService.reactiver(id, request);

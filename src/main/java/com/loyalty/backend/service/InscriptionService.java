@@ -133,10 +133,7 @@ public class InscriptionService {
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Statut EN_ATTENTE introuvable — as-tu exécuté 01_ajout_statuts.sql ?"));
 
-        // Clone du modèle sélectionné : même type, prix, dates — mais
-        // statut propre à cette demande (EN_ATTENTE). C'est ce statut qui
-        // fait apparaître la demande dans findDemandesEnAttente() côté
-        // Flutter (la cloche de notification).
+     
         Abonnement abonnement = new Abonnement();
 abonnement.setPartenaire(partenaire);
 abonnement.setTypeAbonnement(modele.getTypeAbonnement());
@@ -145,7 +142,7 @@ abonnement.setDateFin(modele.getDateFin());
 abonnement.setPrix(modele.getPrix());
 abonnement.setDescription(modele.getDescription());
 abonnement.setStatutAbonnement(statutEnAttenteAbonnement);
-abonnement.setEstModele(false); // <-- ajouté : ceci est une instance, pas un bloc catalogue
+abonnement.setEstModele(false); 
 abonnement = abonnementRepository.save(abonnement);
         if (inscription.getIdInscription() == null) {
             CodeReference statutActifInscription = codeReferenceRepository
@@ -161,7 +158,6 @@ abonnement = abonnementRepository.save(abonnement);
         return findById(inscription.getIdInscription());
     }
 
-    /** Liste des demandes en attente pour l'utilisateur connecté côté app Flutter. */
     public List<DemandeEnAttenteDTO> findDemandesEnAttente(Integer idUtilisateur) {
         return inscriptionRepository
                 .findByUtilisateur_IdUtilisateurAndAbonnement_StatutAbonnement_RefAbrev(idUtilisateur, "EN_ATTENTE")
@@ -178,10 +174,6 @@ abonnement = abonnementRepository.save(abonnement);
                 .collect(Collectors.toList());
     }
 
-    /**
-     * L'utilisateur accepte la demande : l'abonnement (le clone créé lors
-     * de la demande) passe à ACTIF, un QR code est généré/réactivé.
-     */
     @Transactional
     public InscriptiondetailDTO accepterDemande(Integer idInscription) {
         Inscription inscription = inscriptionRepository.findById(idInscription)
@@ -219,10 +211,6 @@ abonnement = abonnementRepository.save(abonnement);
         return findById(inscription.getIdInscription());
     }
 
-    /**
-     * L'utilisateur refuse la demande : l'abonnement passe à REFUSE et est
-     * détaché de l'inscription.
-     */
     @Transactional
     public InscriptiondetailDTO refuserDemande(Integer idInscription) {
         Inscription inscription = inscriptionRepository.findById(idInscription)

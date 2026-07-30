@@ -2,10 +2,10 @@ package com.loyalty.backend.dto;
 
 public class VerificationEmailDTO {
     private boolean existe;
-    private Integer idUtilisateur; // null si existe == false
-    private String nomComplet;     // null si existe == false
-    private boolean bloque;        // true si une demande/abonnement existe déjà chez ce partenaire
-    private String message;        // message explicatif si bloque == true
+    private Integer idUtilisateur; 
+    private String nomComplet;    
+    private boolean bloque;        
+    private String message;        
 
     public VerificationEmailDTO() {}
 

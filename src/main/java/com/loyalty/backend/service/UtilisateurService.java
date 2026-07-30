@@ -104,11 +104,7 @@ public class UtilisateurService {
         utilisateurRepository.save(utilisateur);
     }
 
-    /**
-     * Vérifie si un compte existe pour l'email donné, et si le partenaire
-     * (idPartenaire) a déjà un abonnement actif/en attente/suspendu bloquant
-     * pour cet utilisateur (empêche une double demande).
-     */
+   
     public VerificationEmailDTO verifierEmail(String email, Integer idPartenaire) {
         var utilisateurOpt = utilisateurRepository.findByEmail(email);
         if (utilisateurOpt.isEmpty()) {

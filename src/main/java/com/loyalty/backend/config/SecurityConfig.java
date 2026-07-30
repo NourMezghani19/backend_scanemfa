@@ -32,6 +32,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/partenaires/{id}/mot-de-passe").authenticated()
                 .requestMatchers("/uploads/**").permitAll()
                 .requestMatchers("/api/partenaires/**").permitAll()
+                .requestMatchers("/api/abonnements/**").permitAll() // <-- Ajouter permitAll pour cet endpoint
                 .requestMatchers("/api/public/**").permitAll()
                 .requestMatchers("/error").permitAll() 
             .anyRequest().authenticated()            )
