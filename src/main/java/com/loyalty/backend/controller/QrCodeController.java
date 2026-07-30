@@ -28,4 +28,11 @@ public class QrCodeController {
     public boolean estValide(@PathVariable String codeChiffre) {
         return qrCodeService.isValide(codeChiffre);
     }
+
+    @GetMapping("/utilisateur/{idUtilisateur}/partenaire/{idPartenaire}")
+    public QrCodeDTO getByUtilisateurEtPartenaire(
+            @PathVariable Integer idUtilisateur,
+            @PathVariable Integer idPartenaire) {
+        return qrCodeService.findByUtilisateurEtPartenaire(idUtilisateur, idPartenaire);
+    }
 }

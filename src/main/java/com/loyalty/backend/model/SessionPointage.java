@@ -2,7 +2,7 @@ package com.loyalty.backend.model;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.temporal.ChronoUnit; // Pour le calcul de la durée
+import java.time.temporal.ChronoUnit;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 

@@ -19,4 +19,5 @@ public class TypeAbonnement {
 
     @Column(nullable = false)
     private String nom;
+    
 }

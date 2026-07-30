@@ -11,5 +11,7 @@ public record AbonnementDTO(
     CodeReferenceDTO statutAbonnement,
     Float prix,
     String description,
-    Long dureeVisiteJours
+    Long dureeVisiteJours ,
+    Long nbMembres
+
 ) {}

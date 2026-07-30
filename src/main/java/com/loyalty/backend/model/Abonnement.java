@@ -39,9 +39,10 @@ public class Abonnement {
 
     private String description;
 
-    // duree_visite : champ calculé, pas stocké en base
     @Transient
     public long getDureeVisiteJours() {
         return ChronoUnit.DAYS.between(dateDebut, dateFin);
     }
+    @Column(name = "est_modele", nullable = false)
+private boolean estModele = true; // true = bloc catalogue (géré par le partenaire) ; false = instance clonée pour un utilisateur
 }

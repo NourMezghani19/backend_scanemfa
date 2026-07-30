@@ -15,7 +15,13 @@ import java.util.List;
 public class QrCodeService {
 
     private final QrCodeRepository qrCodeRepository;
-
+public QrCodeDTO findByUtilisateurEtPartenaire(Integer idUtilisateur, Integer idPartenaire) {
+    QrCode qr = qrCodeRepository
+            .findByUtilisateur_IdUtilisateurAndPartenaire_IdPartenaire(idUtilisateur, idPartenaire)
+            .orElseThrow(() -> new EntityNotFoundException(
+                    "Aucun QR code pour cet utilisateur chez ce partenaire"));
+    return QrCodeMapper.toDTO(qr);
+}
     public List<QrCodeDTO> findAll() {
         return qrCodeRepository.findAll()
                 .stream()

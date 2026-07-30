@@ -4,17 +4,20 @@ import com.loyalty.backend.model.Inscription;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface InscriptionRepository extends JpaRepository<Inscription, Integer> {
 
     List<Inscription> findByPartenaireIdPartenaire(Integer idPartenaire);
 
     List<Inscription> findByUtilisateurIdUtilisateur(Integer idUtilisateur);
-
+    long countByAbonnementIdAbonnement(Integer idAbonnement);
+    long countByAbonnementIdAbonnementAndStatutInscriptionRefAbrev(Integer idAbonnement, String refAbrev);
     @Query("""
         SELECT i FROM Inscription i
         JOIN i.utilisateur u
@@ -31,4 +34,21 @@ public interface InscriptionRepository extends JpaRepository<Inscription, Intege
         @Param("search") String search,
         Pageable pageable
     );
-}
+    
+    List<Inscription> findByAbonnementIdAbonnementIn(List<Integer> idsAbonnement);
+ 
+    /**
+     * Détache les inscriptions des abonnements donnés (met id_abonnement à NULL)
+     * sans supprimer l'historique d'inscription lui-même.
+     */
+    @Modifying
+    @Query("UPDATE Inscription i SET i.abonnement = NULL WHERE i.abonnement.idAbonnement IN :idsAbonnement")
+    void detachAbonnements(@Param("idsAbonnement") List<Integer> idsAbonnement);
+   boolean existsByUtilisateur_IdUtilisateurAndPartenaire_IdPartenaireAndAbonnement_StatutAbonnement_RefAbrev(
+        Integer idUtilisateur, Integer idPartenaire, String refAbrev);
+
+Optional<Inscription> findByUtilisateur_IdUtilisateurAndPartenaire_IdPartenaire(
+        Integer idUtilisateur, Integer idPartenaire);
+
+List<Inscription> findByUtilisateur_IdUtilisateurAndAbonnement_StatutAbonnement_RefAbrev(
+        Integer idUtilisateur, String refAbrev);}

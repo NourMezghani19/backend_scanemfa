@@ -13,17 +13,19 @@ import com.loyalty.backend.dto.ChangePasswordRequest;
 import com.loyalty.backend.dto.PartenaireCreateDTO;
 import com.loyalty.backend.dto.PartenaireDTO;
 import com.loyalty.backend.dto.PartenaireUpdateDTO;
+import com.loyalty.backend.dto.VerificationEmailDTO;
+import com.loyalty.backend.service.UtilisateurService;
 import com.loyalty.backend.service.PartenaireService;
 
 import lombok.RequiredArgsConstructor;
 
-@CrossOrigin(origins = "http://localhost:5173")
 @RestController
 @RequestMapping("/api/partenaires")
 @RequiredArgsConstructor
 public class PartenaireController {
 
     private final PartenaireService partenaireService;
+    private final UtilisateurService utilisateurService;  // <-- ajouté
 
     @GetMapping
     public List<PartenaireDTO> getAll() {
@@ -41,11 +43,6 @@ public class PartenaireController {
             @RequestPart("data") PartenaireUpdateDTO dto,
             @RequestPart(value = "logo", required = false) MultipartFile logo) {
         return partenaireService.update(id, dto, logo);
-    }
-
-    @PutMapping("/{id}")
-    public PartenaireDTO update(@PathVariable Integer id, @RequestBody PartenaireCreateDTO request) {
-        return partenaireService.update(id, request);
     }
 
     @PutMapping("/{id}/mot-de-passe")
@@ -74,9 +71,11 @@ public class PartenaireController {
         }
     }
 
-    @PostMapping
-    public ResponseEntity<PartenaireDTO> create(@RequestBody PartenaireCreateDTO request) {
-        PartenaireDTO created = partenaireService.create(request);
+    @PostMapping(consumes = {"multipart/form-data"})
+    public ResponseEntity<PartenaireDTO> create(
+            @RequestPart("data") PartenaireCreateDTO request,
+            @RequestPart(value = "logo", required = false) MultipartFile logo) {
+        PartenaireDTO created = partenaireService.create(request, logo);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
@@ -84,5 +83,19 @@ public class PartenaireController {
     public ResponseEntity<Void> delete(@PathVariable Integer id) {
         partenaireService.delete(id);
         return ResponseEntity.noContent().build();
+    }
+    @GetMapping("/verifier-email")
+    public ResponseEntity<VerificationEmailDTO> verifierEmail(
+            @RequestParam String email,
+            Authentication authentication) {
+
+        String identite = (String) authentication.getPrincipal();
+        String[] parts = identite.split(":");
+        Integer idPartenaire = (parts.length == 2 && "PARTENAIRE".equals(parts[0]))
+                ? Integer.valueOf(parts[1])
+                : null;
+
+        VerificationEmailDTO resultat = utilisateurService.verifierEmail(email, idPartenaire);
+        return ResponseEntity.ok(resultat);
     }
 }

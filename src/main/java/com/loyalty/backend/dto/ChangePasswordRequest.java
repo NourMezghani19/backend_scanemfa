@@ -4,7 +4,6 @@ public class ChangePasswordRequest {
     private String ancienMotDePasse;
     private String nouveauMotDePasse;
 
-    // getters/setters
     public String getAncienMotDePasse() {
         return ancienMotDePasse;
     }

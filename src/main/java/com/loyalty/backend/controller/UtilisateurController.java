@@ -15,6 +15,7 @@ import com.loyalty.backend.dto.UpdatePasswordRequest;
 import com.loyalty.backend.dto.UpdateUtilisateurRequest;
 import com.loyalty.backend.dto.UtilisateurDTO;
 import com.loyalty.backend.dto.UtilisateurPartenaireDTO;
+import com.loyalty.backend.dto.VerificationEmailDTO;
 import com.loyalty.backend.service.UtilisateurPartenaireService;
 import com.loyalty.backend.service.UtilisateurService;
 
@@ -45,6 +46,7 @@ public class UtilisateurController {
     public List<UtilisateurDTO> getAll() {
         return utilisateurService.findAll();
     }
+    
 
     @GetMapping("/{id}")
     public UtilisateurDTO getById(@PathVariable Integer id) {
@@ -98,15 +100,11 @@ public class UtilisateurController {
         }
     }
 
-    /**
-     * Vérifie que l'utilisateur authentifié correspond bien à l'id de l'URL.
-     * L'identité stockée dans le SecurityContext est du type "UTILISATEUR:5".
-     */
     private boolean isOwner(Authentication authentication, Integer id) {
         if (authentication == null || authentication.getPrincipal() == null) {
             return false;
         }
-        String identite = authentication.getPrincipal().toString(); // ex: "UTILISATEUR:5"
+        String identite = authentication.getPrincipal().toString();
         String[] parts = identite.split(":");
         if (parts.length != 2 || !"UTILISATEUR".equals(parts[0])) {
             return false;
@@ -118,4 +116,30 @@ public class UtilisateurController {
             return false;
         }
     }
+  
+
+@GetMapping("/verifier-email")
+public VerificationEmailDTO verifierEmail(
+        @RequestParam(name = "email") String email,
+        Authentication authentication) {
+    Integer idPartenaire = extraireIdPartenaire(authentication);
+    return utilisateurService.verifierEmail(email, idPartenaire);
+}
+
+
+private Integer extraireIdPartenaire(Authentication authentication) {
+    if (authentication == null || authentication.getPrincipal() == null) {
+        return null;
+    }
+    String identite = authentication.getPrincipal().toString();
+    String[] parts = identite.split(":");
+    if (parts.length != 2 || !"PARTENAIRE".equals(parts[0])) {
+        return null;
+    }
+    try {
+        return Integer.valueOf(parts[1]);
+    } catch (NumberFormatException e) {
+        return null;
+    }
+}
 }

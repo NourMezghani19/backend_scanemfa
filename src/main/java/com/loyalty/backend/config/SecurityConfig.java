@@ -32,9 +32,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/partenaires/{id}/mot-de-passe").authenticated()
                 .requestMatchers("/uploads/**").permitAll()
                 .requestMatchers("/api/partenaires/**").permitAll()
+                .requestMatchers("/api/abonnements/**").permitAll() // <-- Ajouter permitAll pour cet endpoint
                 .requestMatchers("/api/public/**").permitAll()
-                .anyRequest().authenticated()
-            )
+                .requestMatchers("/error").permitAll() 
+            .anyRequest().authenticated()            )
             .addFilterBefore(tokenAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
@@ -42,8 +43,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOriginPatterns(List.of("http://localhost:*", "http://192.168.1.*:*"));
-      // config.setAllowedOriginPatterns(List.of("http://localhost:*", "http://172.27.209.*:*"));
+        config.setAllowedOriginPatterns(List.of("http://localhost:*", "http://192.168.1.*:*" , "http://192.168.100.207:*"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT","PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);

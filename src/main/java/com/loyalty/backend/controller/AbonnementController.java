@@ -1,12 +1,15 @@
 package com.loyalty.backend.controller;
 
 import com.loyalty.backend.dto.AbonnementDTO;
+import com.loyalty.backend.dto.ReactivationAbonnementDTO;
 import com.loyalty.backend.service.AbonnementService;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-@CrossOrigin(origins = "http://localhost:5173")
+
 @RestController
 @RequestMapping("/api/abonnements")
 @RequiredArgsConstructor
@@ -27,11 +30,21 @@ public class AbonnementController {
     public List<AbonnementDTO> getByUtilisateur(@PathVariable Integer idUtilisateur) {
         return abonnementService.findByUtilisateur(idUtilisateur);
     }
-        
-    // Route utilisée par ListeAbonnements.jsx pour récupérer les abonnements actifs d'un partenaire
-    @GetMapping("/partenaire/{idPartenaire}/actifs")
-    public List<AbonnementDTO> getActifsByPartenaire(@PathVariable Integer idPartenaire) {
+
+    /**
+     * Tous les abonnements d'un partenaire (Historique / Tous statuts)
+     */
+    @GetMapping("/partenaire/{idPartenaire}")
+    public List<AbonnementDTO> getByPartenaire(@PathVariable Integer idPartenaire) {
         return abonnementService.findByPartenaire(idPartenaire);
+    }
+
+    /**
+     * Uniquement les abonnements ACTIFS et NON EXPIRÉS du partenaire (Pour la modal React)
+     */
+    @GetMapping("/partenaire/{idPartenaire}/actifs")
+    public ResponseEntity<List<AbonnementDTO>> getAbonnementsActifsParPartenaire(@PathVariable Integer idPartenaire) {
+        return ResponseEntity.ok(abonnementService.findByPartenaire(idPartenaire));
     }
 
     @GetMapping("/{id}/est-valide")
@@ -49,19 +62,24 @@ public class AbonnementController {
         return abonnementService.save(dto);
     }
 
-    // Modification d'un abonnement existant
     @PutMapping("/{id}")
     public AbonnementDTO update(@PathVariable Integer id, @RequestBody AbonnementDTO dto) {
         return abonnementService.update(id, dto);
     }
 
-    // Changement de statut (Activer / Désactiver) sans passer par un PUT complet
-    @PatchMapping("/{id}/statut")
-    public AbonnementDTO changerStatut(@PathVariable Integer id, @RequestParam String statut) {
-        return abonnementService.changerStatut(id, statut);
+   @PatchMapping("/{id}/statut")
+public ResponseEntity<AbonnementDTO> changerStatut(
+        @PathVariable Integer id, 
+        @RequestParam("statut") String statut) {
+    
+    AbonnementDTO dto = abonnementService.changerStatut(id, statut);
+    return ResponseEntity.ok(dto);
+}
+    @PatchMapping("/{id}/reactiver")
+    public AbonnementDTO reactiver(@PathVariable Integer id, @RequestBody ReactivationAbonnementDTO request) {
+        return abonnementService.reactiver(id, request);
     }
 
-    // Suppression d'un abonnement
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Integer id) {
         abonnementService.delete(id);

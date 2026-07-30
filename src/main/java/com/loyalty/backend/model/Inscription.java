@@ -22,6 +22,10 @@ public class Inscription {
     @JoinColumn(name = "id_partenaire", nullable = false)
     private Partenaire partenaire;
 
+    @ManyToOne
+@JoinColumn(name = "id_abonnement")
+private Abonnement abonnement; 
+
     @Column(name = "date_inscription")
     private LocalDateTime dateInscription = LocalDateTime.now();
 

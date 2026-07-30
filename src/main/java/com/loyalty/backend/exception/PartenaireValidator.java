@@ -4,11 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/**
- * Reproduit côté backend les règles de validation qui étaient dans
- * InformationPersonnelle.jsx (profil + mot de passe), en s'appuyant
- * sur FieldValidationException / GlobalExceptionHandler déjà en place.
- */
+
 public final class PartenaireValidator {
 
     private static final Pattern EMAIL_REGEX =
@@ -18,7 +14,6 @@ public final class PartenaireValidator {
             "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{8,}$"
     );
 
-    // min/max du numéro local (sans indicatif), par indicatif
     private static final Map<String, int[]> PHONE_LENGTHS = new HashMap<>();
     static {
         PHONE_LENGTHS.put("+216", new int[]{8, 8});   // Tunisie
@@ -41,11 +36,6 @@ public final class PartenaireValidator {
     private PartenaireValidator() {
     }
 
-    /**
-     * Valide les champs du profil.
-     * numTelephoneComplet = valeur telle qu'envoyée par le front, ex "+21612345678"
-     * (indicatif + numéro déjà concaténés, comme dans handleSubmit du JSX).
-     */
     public static void validateProfil(String nomEtablissement,
                                        String secteurActivite,
                                        String adresse,
@@ -79,11 +69,7 @@ public final class PartenaireValidator {
         }
     }
 
-    /**
-     * Valide le changement de mot de passe.
-     * confirmationMotDePasse peut être null si le back ne la reçoit pas
-     * (dans ce cas la vérification de correspondance est ignorée).
-     */
+  
     public static void validateMotDePasse(String ancienMotDePasse,
                                            String nouveauMotDePasse,
                                            String confirmationMotDePasse) {
@@ -122,7 +108,7 @@ public final class PartenaireValidator {
         for (String code : PHONE_LENGTHS.keySet()) {
             if (numTelephoneComplet.startsWith(code)) {
                 if (indicatif == null || code.length() > indicatif.length()) {
-                    indicatif = code; // prend le préfixe le plus long qui matche (ex: +21 vs +216)
+                    indicatif = code; 
                 }
             }
         }

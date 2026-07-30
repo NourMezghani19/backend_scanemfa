@@ -6,7 +6,6 @@ import com.loyalty.backend.service.AvisService;
 import lombok.RequiredArgsConstructor;
 import java.util.List;
 
-@CrossOrigin(origins = "http://localhost:5173")
 @RestController
 @RequestMapping("/api/public/avis")
 @RequiredArgsConstructor
