@@ -43,6 +43,29 @@ public class PartenaireService {
     private final UtilisateurRepository utilisateurRepository;
     private final EmailService emailService;
 
+    /**
+     * Méthode utilitaire pour nettoyer et normaliser les numéros de téléphone tunisiens.
+     * Enlève +216, 216 au début, ainsi que les espaces et caractères spéciaux.
+     */
+    private String normalizePhoneNumber(String phone) {
+        if (phone == null) {
+            return null;
+        }
+        // Supprime les espaces, tirets et parenthèses
+        String cleaned = phone.replaceAll("[\\s\\-\\(\\)]", "");
+
+        // Retire le préfixe +216
+        if (cleaned.startsWith("+216")) {
+            return cleaned.substring(4);
+        }
+        // Retire le préfixe 216 si le numéro fait 11 chiffres
+        if (cleaned.startsWith("216") && cleaned.length() == 11) {
+            return cleaned.substring(3);
+        }
+
+        return cleaned;
+    }
+
     public List<PartenaireDTO> findAll() {
         return partenaireRepository.findAll()
                 .stream()
@@ -58,16 +81,19 @@ public class PartenaireService {
 
     public PartenaireDTO update(Integer id, PartenaireUpdateDTO dto, MultipartFile logo) {
 
+        // 1. Normalisation du numéro de téléphone
+        String numTelNettoye = normalizePhoneNumber(dto.numTelephone());
+
         PartenaireValidator.validateProfil(
                 dto.nomEtablissement(),
                 dto.secteurActivite(),
                 dto.adresse(),
                 dto.emailContact(),
-                dto.numTelephone()
+                numTelNettoye
         );
 
         Map<String, String> errors = new HashMap<>();
-        
+
         // Check Email (Partenaire, Admin, Utilisateur)
         if (partenaireRepository.existsByEmailContactAndIdPartenaireNot(dto.emailContact(), id)
                 || administrateurRepository.existsByEmail(dto.emailContact())
@@ -80,9 +106,9 @@ public class PartenaireService {
             errors.put("nomEtablissement", "Ce nom d'établissement est déjà utilisé.");
         }
 
-        // Check Téléphone (Partenaire et Utilisateur)
-        if (partenaireRepository.existsByNumTelephoneAndIdPartenaireNot(dto.numTelephone(), id)
-                || utilisateurRepository.existsByTelephone(dto.numTelephone())) {
+        // Check Téléphone avec le numéro normalisé (Partenaire et Utilisateur)
+        if (partenaireRepository.existsByNumTelephoneAndIdPartenaireNot(numTelNettoye, id)
+                || utilisateurRepository.existsByTelephone(numTelNettoye)) {
             errors.put("numTelephone", "Ce numéro de téléphone est déjà utilisé dans le système.");
         }
 
@@ -97,7 +123,7 @@ public class PartenaireService {
         partenaire.setSecteurActivite(dto.secteurActivite());
         partenaire.setAdresse(dto.adresse());
         partenaire.setEmailContact(dto.emailContact());
-        partenaire.setNumTelephone(dto.numTelephone());
+        partenaire.setNumTelephone(numTelNettoye);
 
         if (logo != null && !logo.isEmpty()) {
             try {
@@ -146,6 +172,10 @@ public class PartenaireService {
     }
 
     public PartenaireDTO create(PartenaireCreateDTO request, MultipartFile logo) {
+
+        // 1. Normalisation du numéro de téléphone
+        String numTelNettoye = normalizePhoneNumber(request.numTelephone());
+
         Map<String, String> errors = new HashMap<>();
 
         // Check Email
@@ -160,9 +190,9 @@ public class PartenaireService {
             errors.put("nomEtablissement", "Ce nom d'établissement existe déjà.");
         }
 
-        // Check Téléphone
-        if (partenaireRepository.existsByNumTelephoneAndIdPartenaireNot(request.numTelephone(), null)
-                || utilisateurRepository.existsByTelephone(request.numTelephone())) {
+        // Check Téléphone avec le numéro normalisé
+        if (partenaireRepository.existsByNumTelephoneAndIdPartenaireNot(numTelNettoye, null )
+                || utilisateurRepository.existsByTelephone(numTelNettoye)) {
             errors.put("numTelephone", "Ce numéro de téléphone est déjà utilisé dans le système.");
         }
 
@@ -176,7 +206,7 @@ public class PartenaireService {
         partenaire.setSecteurActivite(request.secteurActivite());
         partenaire.setAdresse(request.adresse());
         partenaire.setEmailContact(request.emailContact());
-        partenaire.setNumTelephone(request.numTelephone());
+        partenaire.setNumTelephone(numTelNettoye);
         partenaire.setMotDePasse(DigestUtils.sha256Hex(motDePasseGenere));
         partenaire.setDateCreation(LocalDateTime.now());
 
@@ -192,7 +222,7 @@ public class PartenaireService {
                 Path path = Paths.get(uploadDir + filename);
                 Files.createDirectories(path.getParent());
                 Files.write(path, logo.getBytes());
-                
+
                 partenaire.setLogo("/uploads/" + filename);
             } catch (IOException e) {
                 throw new RuntimeException("Erreur lors de l'enregistrement du logo", e);
