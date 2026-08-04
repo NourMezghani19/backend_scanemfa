@@ -45,7 +45,8 @@ public class AbonnementController {
      */
     @GetMapping("/partenaire/{idPartenaire}/actifs")
     public ResponseEntity<List<AbonnementDTO>> getAbonnementsActifsParPartenaire(@PathVariable Integer idPartenaire) {
-        return ResponseEntity.ok(abonnementService.findByPartenaire(idPartenaire));
+        // CORRECTION : Appel de la méthode dédiée aux actifs au lieu de findByPartenaire
+        return ResponseEntity.ok(abonnementService.findActifsByPartenaire(idPartenaire));
     }
 
     @GetMapping("/{id}/est-valide")

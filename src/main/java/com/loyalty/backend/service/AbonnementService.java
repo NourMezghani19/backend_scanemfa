@@ -35,6 +35,18 @@ public class AbonnementService {
                 .map(this::toDtoAvecCompteur)
                 .toList();
     }
+    public List<AbonnementDTO> findActifsByPartenaire(Integer idPartenaire) {
+        return abonnementRepository
+                .findByPartenaireIdPartenaireAndDateFinGreaterThanEqualAndStatutAbonnementRefAbrevAndEstModeleTrue(
+                        idPartenaire, 
+                        LocalDate.now(), 
+                        "ACTIF"
+                )
+                .stream()
+                .map(this::synchroniserStatutExpiration)
+                .map(this::toDtoAvecCompteur)
+                .toList();
+    }
 
     public AbonnementDTO findById(Integer id) {
         Abonnement a = synchroniserStatutExpiration(findEntityById(id));
@@ -77,14 +89,12 @@ public class AbonnementService {
                 .orElseThrow(() -> new EntityNotFoundException("Type abonnement non trouvé"));
         a.setTypeAbonnement(typeEntity);
 
-        // Récupération ciblée uniquement des abonnements du MÊME type pour le chevauchement
         List<Abonnement> abonnementsExistants =
                 abonnementRepository.findByPartenaireIdPartenaireAndTypeAbonnementIdTypeAbonnement(
                         dto.partenaire().idPartenaire(),
                         typeEntity.getIdTypeAbonnement()
                 );
 
-        // Conversion en TypeAbonnementDTO
         TypeAbonnementDTO typeDto = new TypeAbonnementDTO(
                 typeEntity.getIdTypeAbonnement(),
                 null,
@@ -92,7 +102,7 @@ public class AbonnementService {
                 null
         );
 
-        // Validation métier (durée max + chevauchement par type)
+        // Validation métier (durée exacte + chevauchement)
         AbonnementValidator.validate(dto, typeDto, abonnementsExistants, null);
 
         a.setDateDebut(dto.dateDebut());
@@ -117,14 +127,12 @@ public class AbonnementService {
             a.setTypeAbonnement(typeEntity);
         }
 
-        // Récupération ciblée uniquement des abonnements du MÊME type
         List<Abonnement> abonnementsExistants =
                 abonnementRepository.findByPartenaireIdPartenaireAndTypeAbonnementIdTypeAbonnement(
                         a.getPartenaire().getIdPartenaire(),
                         typeEntity.getIdTypeAbonnement()
                 );
 
-        // 1. Création du DTO d'abord
         TypeAbonnementDTO typeDto = new TypeAbonnementDTO(
                 typeEntity.getIdTypeAbonnement(),
                 null,
@@ -132,7 +140,7 @@ public class AbonnementService {
                 null
         );
 
-        // 2. Validation ensuite
+        // Validation métier (durée exacte + chevauchement)
         AbonnementValidator.validate(dto, typeDto, abonnementsExistants, id);
 
         a.setDateDebut(dto.dateDebut());
