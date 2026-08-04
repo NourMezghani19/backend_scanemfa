@@ -74,7 +74,10 @@ public class PartenaireService {
 if (partenaireRepository.existsByNomEtablissementAndIdPartenaireNot(dto.nomEtablissement(), id)) {
     errors.put("nomEtablissement", "Ce nom d'établissement est déjà utilisé.");
 }
-
+//  VERIFICATION DU TELEPHONE (Exclut l'ID actuel)
+if (partenaireRepository.existsByNumTelephoneAndIdPartenaireNot(dto.numTelephone(), id)) {
+    errors.put("numTelephone", "Ce numéro de téléphone est déjà utilisé par un autre établissement.");
+}
         if (!errors.isEmpty()) {
             throw new FieldValidationException(errors);
         }
@@ -141,6 +144,7 @@ if (partenaireRepository.existsByNomEtablissementAndIdPartenaireNot(dto.nomEtabl
             errors.put("nomEtablissement", "Ce nom d'établissement existe déjà.");
         }
 
+        
         if (!errors.isEmpty()) {
             throw new FieldValidationException(errors);
         }
