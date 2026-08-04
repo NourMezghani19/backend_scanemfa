@@ -1,27 +1,31 @@
 package com.loyalty.backend.service;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+
 import org.apache.commons.codec.digest.DigestUtils;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
+
 import com.loyalty.backend.dto.PartenaireCreateDTO;
 import com.loyalty.backend.dto.PartenaireDTO;
 import com.loyalty.backend.dto.PartenaireUpdateDTO;
+import com.loyalty.backend.exception.FieldValidationException;
 import com.loyalty.backend.exception.PartenaireValidator;
 import com.loyalty.backend.mapper.PartenaireMapper;
 import com.loyalty.backend.model.Partenaire;
 import com.loyalty.backend.repository.PartenaireRepository;
 import com.loyalty.backend.util.PasswordGenerator;
+
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 
@@ -51,7 +55,7 @@ public class PartenaireService {
     // ---- Update "profil" (multipart, avec logo) ----
     public PartenaireDTO update(Integer id, PartenaireUpdateDTO dto, MultipartFile logo) {
 
-        // ---- Validation des champs (remplace la validation front du .jsx) ----
+        // 1. Validation des champs obligatoires et formats
         PartenaireValidator.validateProfil(
                 dto.nomEtablissement(),
                 dto.secteurActivite(),
@@ -59,6 +63,21 @@ public class PartenaireService {
                 dto.emailContact(),
                 dto.numTelephone()
         );
+
+        // 2. Vérification d'unicité de l'email et du nom (exclut le partenaire actuel)
+        Map<String, String> errors = new HashMap<>();
+        
+       if (partenaireRepository.existsByEmailContactAndIdPartenaireNot(dto.emailContact(), id)) {
+    errors.put("emailContact", "Cet email est déjà utilisé.");
+}
+
+if (partenaireRepository.existsByNomEtablissementAndIdPartenaireNot(dto.nomEtablissement(), id)) {
+    errors.put("nomEtablissement", "Ce nom d'établissement est déjà utilisé.");
+}
+
+        if (!errors.isEmpty()) {
+            throw new FieldValidationException(errors);
+        }
 
         Partenaire partenaire = partenaireRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Partenaire introuvable : " + id));
@@ -114,15 +133,16 @@ public class PartenaireService {
     }
 
     public PartenaireDTO create(PartenaireCreateDTO request, MultipartFile logo) {
-        Map<String, String> errors = new java.util.HashMap<>();
+        Map<String, String> errors = new HashMap<>();
         if (partenaireRepository.existsByEmailContact(request.emailContact())) {
             errors.put("emailContact", "Cet e-mail existe déjà.");
         }
         if (partenaireRepository.existsByNomEtablissement(request.nomEtablissement())) {
             errors.put("nomEtablissement", "Ce nom d'établissement existe déjà.");
         }
+
         if (!errors.isEmpty()) {
-            throw new com.loyalty.backend.exception.FieldValidationException(errors);
+            throw new FieldValidationException(errors);
         }
         String motDePasseGenere = PasswordGenerator.generate(10);
         Partenaire partenaire = new Partenaire();
@@ -157,7 +177,6 @@ public class PartenaireService {
                 saved.getEmailContact(), saved.getNomEtablissement(), motDePasseGenere);
         return PartenaireMapper.toDTO(saved);
     }
-
 
     public void delete(Integer id) {
         if (!partenaireRepository.existsById(id)) {
