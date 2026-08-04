@@ -23,7 +23,9 @@ import com.loyalty.backend.exception.FieldValidationException;
 import com.loyalty.backend.exception.PartenaireValidator;
 import com.loyalty.backend.mapper.PartenaireMapper;
 import com.loyalty.backend.model.Partenaire;
+import com.loyalty.backend.repository.AdministrateurRepository;
 import com.loyalty.backend.repository.PartenaireRepository;
+import com.loyalty.backend.repository.UtilisateurRepository;
 import com.loyalty.backend.util.PasswordGenerator;
 
 import jakarta.persistence.EntityNotFoundException;
@@ -37,6 +39,8 @@ public class PartenaireService {
     private String uploadDir;
 
     private final PartenaireRepository partenaireRepository;
+    private final AdministrateurRepository administrateurRepository;
+    private final UtilisateurRepository utilisateurRepository;
     private final EmailService emailService;
 
     public List<PartenaireDTO> findAll() {
@@ -52,10 +56,8 @@ public class PartenaireService {
         return PartenaireMapper.toDTO(partenaire);
     }
 
-    // ---- Update "profil" (multipart, avec logo) ----
     public PartenaireDTO update(Integer id, PartenaireUpdateDTO dto, MultipartFile logo) {
 
-        // 1. Validation des champs obligatoires et formats
         PartenaireValidator.validateProfil(
                 dto.nomEtablissement(),
                 dto.secteurActivite(),
@@ -64,20 +66,26 @@ public class PartenaireService {
                 dto.numTelephone()
         );
 
-        // 2. Vérification d'unicité de l'email et du nom (exclut le partenaire actuel)
         Map<String, String> errors = new HashMap<>();
         
-       if (partenaireRepository.existsByEmailContactAndIdPartenaireNot(dto.emailContact(), id)) {
-    errors.put("emailContact", "Cet email est déjà utilisé.");
-}
+        // Check Email (Partenaire, Admin, Utilisateur)
+        if (partenaireRepository.existsByEmailContactAndIdPartenaireNot(dto.emailContact(), id)
+                || administrateurRepository.existsByEmail(dto.emailContact())
+                || utilisateurRepository.existsByEmail(dto.emailContact())) {
+            errors.put("emailContact", "Cet e-mail est déjà utilisé dans le système.");
+        }
 
-if (partenaireRepository.existsByNomEtablissementAndIdPartenaireNot(dto.nomEtablissement(), id)) {
-    errors.put("nomEtablissement", "Ce nom d'établissement est déjà utilisé.");
-}
-//  VERIFICATION DU TELEPHONE (Exclut l'ID actuel)
-if (partenaireRepository.existsByNumTelephoneAndIdPartenaireNot(dto.numTelephone(), id)) {
-    errors.put("numTelephone", "Ce numéro de téléphone est déjà utilisé par un autre établissement.");
-}
+        // Check Nom Établissement
+        if (partenaireRepository.existsByNomEtablissementAndIdPartenaireNot(dto.nomEtablissement(), id)) {
+            errors.put("nomEtablissement", "Ce nom d'établissement est déjà utilisé.");
+        }
+
+        // Check Téléphone (Partenaire et Utilisateur)
+        if (partenaireRepository.existsByNumTelephoneAndIdPartenaireNot(dto.numTelephone(), id)
+                || utilisateurRepository.existsByTelephone(dto.numTelephone())) {
+            errors.put("numTelephone", "Ce numéro de téléphone est déjà utilisé dans le système.");
+        }
+
         if (!errors.isEmpty()) {
             throw new FieldValidationException(errors);
         }
@@ -133,21 +141,35 @@ if (partenaireRepository.existsByNumTelephoneAndIdPartenaireNot(dto.numTelephone
 
         p.setMotDePasse(DigestUtils.sha256Hex(nouveau));
         partenaireRepository.save(p);
+
+        emailService.envoyerConfirmationChangementMotDePasse(p.getEmailContact(), p.getNomEtablissement());
     }
 
     public PartenaireDTO create(PartenaireCreateDTO request, MultipartFile logo) {
         Map<String, String> errors = new HashMap<>();
-        if (partenaireRepository.existsByEmailContact(request.emailContact())) {
-            errors.put("emailContact", "Cet e-mail existe déjà.");
+
+        // Check Email
+        if (partenaireRepository.existsByEmailContact(request.emailContact())
+                || administrateurRepository.existsByEmail(request.emailContact())
+                || utilisateurRepository.existsByEmail(request.emailContact())) {
+            errors.put("emailContact", "Cet e-mail est déjà utilisé dans le système.");
         }
+
+        // Check Nom Établissement
         if (partenaireRepository.existsByNomEtablissement(request.nomEtablissement())) {
             errors.put("nomEtablissement", "Ce nom d'établissement existe déjà.");
         }
 
-        
+        // Check Téléphone
+        if (partenaireRepository.existsByNumTelephoneAndIdPartenaireNot(request.numTelephone(), null)
+                || utilisateurRepository.existsByTelephone(request.numTelephone())) {
+            errors.put("numTelephone", "Ce numéro de téléphone est déjà utilisé dans le système.");
+        }
+
         if (!errors.isEmpty()) {
             throw new FieldValidationException(errors);
         }
+
         String motDePasseGenere = PasswordGenerator.generate(10);
         Partenaire partenaire = new Partenaire();
         partenaire.setNomEtablissement(request.nomEtablissement());
