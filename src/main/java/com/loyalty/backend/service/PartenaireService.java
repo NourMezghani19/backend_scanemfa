@@ -195,7 +195,7 @@ public class PartenaireService {
                 || utilisateurRepository.existsByTelephone(numTelNettoye)) {
             errors.put("numTelephone", "Ce numéro de téléphone est déjà utilisé dans le système.");
         }
-
+        
         if (!errors.isEmpty()) {
             throw new FieldValidationException(errors);
         }
