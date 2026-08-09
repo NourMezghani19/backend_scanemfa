@@ -158,6 +158,7 @@ public class AbonnementService {
         Abonnement saved = abonnementRepository.save(a);
         return toDtoAvecCompteur(saved);
     }
+    
 
     public AbonnementDTO changerStatut(Integer id, String refAbrev) {
         if (!STATUTS_MODIFIABLES_MANUELLEMENT.contains(refAbrev)) {
@@ -227,10 +228,11 @@ public class AbonnementService {
     }
 
     private AbonnementDTO toDtoAvecCompteur(Abonnement a) {
-        long nbMembres = inscriptionRepository.countByAbonnementIdAbonnement(a.getIdAbonnement());
-        return AbonnementMapper.toDTO(a, nbMembres);
-    }
-
+    long nbMembres = Boolean.TRUE.equals(a.isEstModele())
+            ? inscriptionRepository.countByAbonnement_AbonnementModele_IdAbonnement(a.getIdAbonnement())
+            : inscriptionRepository.countByAbonnementIdAbonnement(a.getIdAbonnement());
+    return AbonnementMapper.toDTO(a, nbMembres);
+}
     private Abonnement synchroniserStatutExpiration(Abonnement a) {
         boolean stockeCommeExpire = a.getStatutAbonnement() != null
                 && "EXPIRE".equals(a.getStatutAbonnement().getRefAbrev());

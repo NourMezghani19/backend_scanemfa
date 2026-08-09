@@ -143,6 +143,7 @@ abonnement.setPrix(modele.getPrix());
 abonnement.setDescription(modele.getDescription());
 abonnement.setStatutAbonnement(statutEnAttenteAbonnement);
 abonnement.setEstModele(false); 
+abonnement.setAbonnementModele(modele); // référence le bloc catalogue d'origine
 abonnement = abonnementRepository.save(abonnement);
         if (inscription.getIdInscription() == null) {
             CodeReference statutActifInscription = codeReferenceRepository
