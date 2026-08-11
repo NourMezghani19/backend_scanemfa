@@ -14,6 +14,7 @@ import com.loyalty.backend.repository.CodeReferenceRepository;
 import com.loyalty.backend.repository.PartenaireRepository;
 import com.loyalty.backend.repository.UtilisateurRepository;
 import com.loyalty.backend.service.EmailBienvenuMembreService;
+import com.loyalty.backend.service.LoginValidator;
 import com.loyalty.backend.service.PasswordResetService;
 import com.loyalty.backend.service.SessionService;
 
@@ -45,17 +46,41 @@ public class AuthController {
     private final PasswordResetService passwordResetService;
 
     @PostMapping("/admin/login")
-    public ResponseEntity<?> loginAdmin(@RequestBody LoginRequest request) {
-        Optional<Administrateur> admin = administrateurRepository.findByEmail(request.getEmail());
-
-        if (admin.isEmpty() || !DigestUtils.sha256Hex(request.getMotDePasse()).equals(admin.get().getMotDePasse())) {
-            return unauthorized();
+    public ResponseEntity<?> loginAdmin(@Valid @RequestBody LoginRequest request) {
+        // 1. Validation de FORMAT en amont (email bien formé, mot de passe non
+        //    vide et >= 8 caractères).
+        try {
+            LoginValidator.validate(request.getEmail(), request.getMotDePasse());
+        } catch (FieldValidationException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getErrors());
         }
 
-        String token = UUID.randomUUID().toString();
-        sessionService.put(token, "ADMIN:" + admin.get().getIdAdmin());
+        Map<String, String> errors = new HashMap<>();
 
-        return ResponseEntity.ok(new AdminLoginResponse(token, AdministrateurMapper.toDTO(admin.get())));
+        // 2. Validation MÉTIER
+        Optional<Administrateur> adminOpt = administrateurRepository.findByEmail(request.getEmail());
+        if (adminOpt.isEmpty()) {
+            errors.put("email", "Email incorrect ou inexistant.");
+            errors.put("motDePasse", "Mot de passe incorrect.");
+        } else {
+            Administrateur admin = adminOpt.get();
+            boolean passwordMatches = DigestUtils.sha256Hex(request.getMotDePasse())
+                    .equals(admin.getMotDePasse());
+            if (!passwordMatches) {
+                errors.put("motDePasse", "Mot de passe incorrect.");
+            }
+        }
+
+        if (!errors.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);
+        }
+
+        // 3. Succès
+        Administrateur admin = adminOpt.get();
+        String token = UUID.randomUUID().toString();
+        sessionService.put(token, "ADMIN:" + admin.getIdAdmin());
+
+        return ResponseEntity.ok(new AdminLoginResponse(token, AdministrateurMapper.toDTO(admin)));
     }
 
     @PostMapping("/partenaire/login")
