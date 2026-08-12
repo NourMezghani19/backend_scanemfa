@@ -63,6 +63,12 @@ public class PartenaireService {
         Partenaire partenaire = partenaireRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Partenaire introuvable : " + id));
 
+        if (partenaireRepository.existsByNomEtablissementAndIdPartenaireNot(dto.nomEtablissement(), id)) {
+            Map<String, String> errors = new java.util.HashMap<>();
+            errors.put("nomEtablissement", "Ce nom d'établissement existe déjà.");
+            throw new com.loyalty.backend.exception.FieldValidationException(errors);
+        }
+
         partenaire.setNomEtablissement(dto.nomEtablissement());
         partenaire.setSecteurActivite(dto.secteurActivite());
         partenaire.setAdresse(dto.adresse());
