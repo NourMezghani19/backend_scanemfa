@@ -14,6 +14,7 @@ import com.loyalty.backend.repository.CodeReferenceRepository;
 import com.loyalty.backend.repository.PartenaireRepository;
 import com.loyalty.backend.repository.UtilisateurRepository;
 import com.loyalty.backend.service.EmailBienvenuMembreService;
+import com.loyalty.backend.service.LoginValidator;
 import com.loyalty.backend.service.PasswordResetService;
 import com.loyalty.backend.service.SessionService;
 
@@ -45,36 +46,84 @@ public class AuthController {
     private final PasswordResetService passwordResetService;
 
     @PostMapping("/admin/login")
-    public ResponseEntity<?> loginAdmin(@RequestBody LoginRequest request) {
-        Optional<Administrateur> admin = administrateurRepository.findByEmail(request.getEmail());
-
-        if (admin.isEmpty() || !DigestUtils.sha256Hex(request.getMotDePasse()).equals(admin.get().getMotDePasse())) {
-            return unauthorized();
+    public ResponseEntity<?> loginAdmin(@Valid @RequestBody LoginRequest request) {
+        // 1. Validation de FORMAT en amont (email bien formé, mot de passe non
+        //    vide et >= 8 caractères).
+        try {
+            LoginValidator.validate(request.getEmail(), request.getMotDePasse());
+        } catch (FieldValidationException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getErrors());
         }
 
-        String token = UUID.randomUUID().toString();
-        sessionService.put(token, "ADMIN:" + admin.get().getIdAdmin());
+        Map<String, String> errors = new HashMap<>();
 
-        return ResponseEntity.ok(new AdminLoginResponse(token, AdministrateurMapper.toDTO(admin.get())));
+        // 2. Validation MÉTIER
+        Optional<Administrateur> adminOpt = administrateurRepository.findByEmail(request.getEmail());
+        if (adminOpt.isEmpty()) {
+            errors.put("email", "Email incorrect ou inexistant.");
+            errors.put("motDePasse", "Mot de passe incorrect.");
+        } else {
+            Administrateur admin = adminOpt.get();
+            boolean passwordMatches = DigestUtils.sha256Hex(request.getMotDePasse())
+                    .equals(admin.getMotDePasse());
+            if (!passwordMatches) {
+                errors.put("motDePasse", "Mot de passe incorrect.");
+            }
+        }
+
+        if (!errors.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);
+        }
+
+        // 3. Succès
+        Administrateur admin = adminOpt.get();
+        String token = UUID.randomUUID().toString();
+        sessionService.put(token, "ADMIN:" + admin.getIdAdmin());
+
+        return ResponseEntity.ok(new AdminLoginResponse(token, AdministrateurMapper.toDTO(admin)));
     }
 
     @PostMapping("/partenaire/login")
-    public ResponseEntity<?> loginPartenaire(@RequestBody LoginRequest request) {
-        Optional<Partenaire> partenaire = partenaireRepository.findByEmailContact(request.getEmail());
+public ResponseEntity<?> loginPartenaire(@Valid @RequestBody LoginRequest request) {
+    Map<String, String> errors = new HashMap<>();
 
-        if (partenaire.isEmpty()
-                || !DigestUtils.sha256Hex(request.getMotDePasse()).equals(partenaire.get().getMotDePasse())) {
-            return unauthorized();
-        }
-
-        String token = UUID.randomUUID().toString();
-        sessionService.put(token, "PARTENAIRE:" + partenaire.get().getIdPartenaire());
-
-        return ResponseEntity.ok(new PartenaireLoginResponse(token, PartenaireMapper.toDTO(partenaire.get())));
+    // 1. Vérification de l'email
+    Optional<Partenaire> partenaireOpt = partenaireRepository.findByEmailContact(request.getEmail());
+    if (partenaireOpt.isEmpty()) {
+        errors.put("email", "Email incorrect ou inexistant.");
     }
 
+    // 2. Vérification indépendante du mot de passe
+    if (request.getMotDePasse() == null || request.getMotDePasse().trim().isEmpty()) {
+        errors.put("motDePasse", "Le mot de passe est obligatoire.");
+    } else if (partenaireOpt.isPresent()) {
+        // Le partenaire existe, on vérifie si son mot de passe correspond
+        Partenaire partenaire = partenaireOpt.get();
+        boolean passwordMatches = org.apache.commons.codec.digest.DigestUtils.sha256Hex(request.getMotDePasse()).equals(partenaire.getMotDePasse());
+        
+        if (!passwordMatches) {
+            errors.put("motDePasse", "Mot de passe incorrect.");
+        }
+    } else {
+        // Si l'email est faux, on met aussi une erreur sur le mot de passe pour forcer l'affichage des deux simultanément
+        errors.put("motDePasse", "Mot de passe incorrect.");
+    }
+
+    // S'il y a la moindre erreur, on renvoie la map complète avec un code 400 (Bad Request)
+    if (!errors.isEmpty()) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);
+    }
+
+    // Succès de la connexion
+    Partenaire partenaire = partenaireOpt.get();
+    String token = UUID.randomUUID().toString();
+    sessionService.put(token, "PARTENAIRE:" + partenaire.getIdPartenaire());
+
+    return ResponseEntity.ok(new PartenaireLoginResponse(token, PartenaireMapper.toDTO(partenaire)));
+}
+
     @PostMapping("/utilisateur/login")
-    public ResponseEntity<?> loginUtilisateur(@RequestBody LoginRequest request) {
+    public ResponseEntity<?> loginUtilisateur(@Valid @RequestBody LoginRequest request) {
         Optional<Utilisateur> utilisateur = utilisateurRepository.findByEmail(request.getEmail());
 
         if (utilisateur.isEmpty()

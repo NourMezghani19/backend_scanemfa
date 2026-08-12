@@ -3,20 +3,11 @@ package com.loyalty.backend.dto;
 public class VerificationEmailDTO {
     private boolean existe;
     private Integer idUtilisateur; 
-    private String nomComplet;    
-    private boolean bloque;        
-    private String message;        
+    private String nomComplet;        
+    private boolean bloque;           
+    private String message;           
 
     public VerificationEmailDTO() {}
-
-    public VerificationEmailDTO(boolean existe, Integer idUtilisateur, String nomComplet,
-                                 boolean bloque, String message) {
-        this.existe = existe;
-        this.idUtilisateur = idUtilisateur;
-        this.nomComplet = nomComplet;
-        this.bloque = bloque;
-        this.message = message;
-    }
 
     public boolean isExiste() { return existe; }
     public void setExiste(boolean existe) { this.existe = existe; }

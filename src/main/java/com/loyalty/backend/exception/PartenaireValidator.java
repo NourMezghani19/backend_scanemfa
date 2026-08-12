@@ -140,6 +140,24 @@ public final class PartenaireValidator {
         }
         return null;
     }
+    public static String normalizePhoneNumber(String phone) {
+    if (phone == null) {
+        return null;
+    }
+    // Supprimer tous les espaces, tirets et caractères non numériques (sauf le + au début)
+    String cleaned = phone.replaceAll("[\\s\\-\\(\\)]", "");
+
+    // Si le numéro commence par +216, on retire les 4 premiers caractères
+    if (cleaned.startsWith("+216")) {
+        return cleaned.substring(4);
+    }
+    // Si le numéro commence par 216 (sans le +) et fait 11 chiffres
+    if (cleaned.startsWith("216") && cleaned.length() == 11) {
+        return cleaned.substring(3);
+    }
+    
+    return cleaned;
+}
 
     private static boolean isBlank(String value) {
         return value == null || value.trim().isEmpty();

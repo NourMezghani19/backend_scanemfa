@@ -51,4 +51,6 @@ Optional<Inscription> findByUtilisateur_IdUtilisateurAndPartenaire_IdPartenaire(
         Integer idUtilisateur, Integer idPartenaire);
 
 List<Inscription> findByUtilisateur_IdUtilisateurAndAbonnement_StatutAbonnement_RefAbrev(
-        Integer idUtilisateur, String refAbrev);}
+        Integer idUtilisateur, String refAbrev);
+    long countByAbonnement_AbonnementModele_IdAbonnement(Integer idAbonnementModele);
+    }

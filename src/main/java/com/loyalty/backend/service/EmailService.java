@@ -28,14 +28,29 @@ public class EmailService {
             helper.setFrom(fromAddress, "SCANEMFA");
             helper.setTo(destinataire);
             helper.setSubject("Bienvenue sur SCANEMFA — vos identifiants d'accès");
-            helper.setText(buildHtmlBody(nomEtablissement, destinataire, motDePasseClair), true);
+            helper.setText(buildHtmlBodyIdentifiants(nomEtablissement, destinataire, motDePasseClair), true);
             mailSender.send(message);
         } catch (MessagingException | java.io.UnsupportedEncodingException e) {
             throw new RuntimeException("Échec de l'envoi de l'email au partenaire : " + destinataire, e);
         }
     }
 
-    private String buildHtmlBody(String nom, String email, String motDePasse) {
+    @Async
+    public void envoyerConfirmationChangementMotDePasse(String destinataire, String nomEtablissement) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(fromAddress, "SCANEMFA");
+            helper.setTo(destinataire);
+            helper.setSubject("SCANEMFA — Confirmation de modification de votre mot de passe");
+            helper.setText(buildHtmlBodyChangementMotDePasse(nomEtablissement), true);
+            mailSender.send(message);
+        } catch (MessagingException | java.io.UnsupportedEncodingException e) {
+            throw new RuntimeException("Échec de l'envoi de la confirmation par email à : " + destinataire, e);
+        }
+    }
+
+    private String buildHtmlBodyIdentifiants(String nom, String email, String motDePasse) {
         return """
             <div style="font-family: Arial, sans-serif; max-width: 480px; margin: auto;">
               <div style="background-color:#0F1E3D; padding:24px; border-radius:12px 12px 0 0;">
@@ -70,5 +85,27 @@ public class EmailService {
               </div>
             </div>
             """.formatted(nom, email, motDePasse, partenaireLoginUrl);
+    }
+
+    private String buildHtmlBodyChangementMotDePasse(String nom) {
+        return """
+            <div style="font-family: Arial, sans-serif; max-width: 480px; margin: auto;">
+              <div style="background-color:#0F1E3D; padding:24px; border-radius:12px 12px 0 0;">
+                <h2 style="color:#ffffff; margin:0;">SCAN<span style="color:#2FBF8F;">EMFA</span></h2>
+              </div>
+              <div style="border:1px solid #eef1f5; border-top:none; padding:24px; border-radius:0 0 12px 12px;">
+                <p>Bonjour <strong>%s</strong>,</p>
+                <p>Nous vous confirmons que le mot de passe de votre compte partenaire SCANEMFA a été modifié avec succès.</p>
+
+                <p style="color:#64748b; font-size:13px; background-color:#fff5f5; border:1px solid #fed7d7; color:#c53030; padding:12px 14px; border-radius:8px; margin:20px 0;">
+                  Si vous n'êtes pas à l'origine de cette modification, veuillez contacter immédiatement l'administrateur de la plateforme pour sécuriser votre compte.
+                </p>
+
+                <p style="color:#94a3b8; font-size:12px; margin-top:20px;">
+                  Cet email a été généré automatiquement, merci de ne pas y répondre.
+                </p>
+              </div>
+            </div>
+            """.formatted(nom);
     }
 }

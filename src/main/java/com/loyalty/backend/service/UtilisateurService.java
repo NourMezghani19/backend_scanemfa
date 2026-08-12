@@ -13,6 +13,7 @@ import com.loyalty.backend.dto.VerificationEmailDTO;
 import com.loyalty.backend.exception.FieldValidationException;
 import com.loyalty.backend.mapper.UtilisateurMapper;
 import com.loyalty.backend.model.CodeReference;
+import com.loyalty.backend.model.Inscription;
 import com.loyalty.backend.model.Utilisateur;
 import com.loyalty.backend.repository.CodeReferenceRepository;
 import com.loyalty.backend.repository.InscriptionRepository;
@@ -105,30 +106,39 @@ public class UtilisateurService {
     }
 
    
-    public VerificationEmailDTO verifierEmail(String email, Integer idPartenaire) {
-        var utilisateurOpt = utilisateurRepository.findByEmail(email);
-        if (utilisateurOpt.isEmpty()) {
-            return new VerificationEmailDTO(false, null, null, false, null);
-        }
-
-        Utilisateur u = utilisateurOpt.get();
-        boolean bloque = false;
-        String message = null;
-
-        if (idPartenaire != null) {
-            var inscriptionOpt = inscriptionRepository
-                    .findByUtilisateur_IdUtilisateurAndPartenaire_IdPartenaire(u.getIdUtilisateur(), idPartenaire);
-
-            if (inscriptionOpt.isPresent() && inscriptionOpt.get().getAbonnement() != null) {
-                String statutAbrev = inscriptionOpt.get().getAbonnement().getStatutAbonnement().getRefAbrev();
-                if (!"EXPIRE".equals(statutAbrev) && !"REFUSE".equals(statutAbrev)) {
-                    bloque = true;
-                    message = "Cet utilisateur a déjà un abonnement " + statutAbrev
-                            + " chez vous. Attendez son expiration avant d'en créer un nouveau.";
-                }
-            }
-        }
-
-        return new VerificationEmailDTO(true, u.getIdUtilisateur(), u.getPrenom() + " " + u.getNom(), bloque, message);
+   public VerificationEmailDTO verifierEmail(String email, Integer idPartenaire) {
+    VerificationEmailDTO dto = new VerificationEmailDTO();
+    
+    java.util.Optional<Utilisateur> utilisateurOpt = utilisateurRepository.findByEmail(email);
+    if (utilisateurOpt.isEmpty()) {
+        dto.setExiste(false);
+        return dto;
     }
+
+    Utilisateur utilisateur = utilisateurOpt.get();
+    dto.setExiste(true);
+    dto.setIdUtilisateur(utilisateur.getIdUtilisateur());
+    dto.setNomComplet(utilisateur.getPrenom() + " " + utilisateur.getNom());
+
+    // On récupère l'inscription existante pour ce partenaire
+    java.util.Optional<Inscription> inscriptionOpt = inscriptionRepository.findByUtilisateur_IdUtilisateurAndPartenaire_IdPartenaire(
+            utilisateur.getIdUtilisateur(),
+            idPartenaire
+    );
+
+    boolean aUnAbonnementEnCours = false;
+    if (inscriptionOpt.isPresent() && inscriptionOpt.get().getStatutInscription() != null) {
+        String abrev = inscriptionOpt.get().getStatutInscription().getRefAbrev();
+        aUnAbonnementEnCours = "VALIDE".equals(abrev) || "EN_ATTENTE".equals(abrev) || "ACTIF".equals(abrev);
+    }
+
+    if (aUnAbonnementEnCours) {
+        dto.setBloque(true);
+        dto.setMessage("Cette personne possède déjà un abonnement actif ou une demande en attente chez vous.");
+    } else {
+        dto.setBloque(false);
+    }
+
+    return dto;
+}
 }
