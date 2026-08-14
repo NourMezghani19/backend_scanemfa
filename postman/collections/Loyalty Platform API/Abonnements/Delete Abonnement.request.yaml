@@ -1,0 +1,8 @@
+$kind: http-request
+name: Delete Abonnement
+method: DELETE
+url: '{{baseUrl}}/api/abonnements/:id'
+order: 12000
+pathVariables:
+  - key: id
+    value: '1'

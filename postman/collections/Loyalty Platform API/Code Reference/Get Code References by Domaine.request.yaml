@@ -1,0 +1,8 @@
+$kind: http-request
+name: Get Code References by Domaine
+method: GET
+url: '{{baseUrl}}/api/code-reference/domaine/:domaine'
+order: 3000
+pathVariables:
+  - key: domaine
+    value: GENRE

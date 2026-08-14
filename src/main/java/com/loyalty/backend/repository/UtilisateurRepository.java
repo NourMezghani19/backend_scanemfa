@@ -11,4 +11,9 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, Intege
 
     Optional<Utilisateur> findByTelephone(String telephone);
 
+    // Vérifications d'unicité pour les utilisateurs / membres
+    boolean existsByEmail(String email);
+
+    boolean existsByTelephone(String telephone);
+
 }

@@ -1,0 +1,12 @@
+$kind: http-request
+name: Create Partenaire
+method: POST
+url: '{{baseUrl}}/api/partenaires'
+order: 3000
+body:
+  type: formdata
+  content:
+    - key: data
+      type: text
+      value: '{"nom":"Partenaire Name","emailContact":"contact@partenaire.com","telephone":"12345678","adresse":"123 Main St","description":"Description here"}'
+      contentType: application/json

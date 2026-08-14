@@ -5,7 +5,6 @@ import com.loyalty.backend.dto.TypeAbonnementDTO;
 import com.loyalty.backend.model.Abonnement;
 
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Set;
 
@@ -32,30 +31,52 @@ public class AbonnementValidator {
             throw new IllegalArgumentException("Le prix doit être supérieur à 0.");
         }
 
-        // 1. Validation de la durée maximale selon le type
-        validerDureeMaximales(dto.dateDebut(), dto.dateFin(), type);
+        // 1. Validation de la durée exacte selon le type
+        validerDureeExacte(dto.dateDebut(), dto.dateFin(), type);
 
         // 2. Vérification du chevauchement (filtré STRICTEMENT par le même type)
         verifierChevauchement(dto, type, abonnementsExistants, idEnCoursDeModification);
     }
 
     /**
-     * Vérifie que la période ne dépasse pas la durée autorisée selon le nom du type.
+     * Vérifie que la date de fin correspond exactement à la durée prévue selon le type d'abonnement.
      */
-    private static void validerDureeMaximales(LocalDate dateDebut, LocalDate dateFin, TypeAbonnementDTO type) {
+    private static void validerDureeExacte(LocalDate dateDebut, LocalDate dateFin, TypeAbonnementDTO type) {
         if (type == null || type.nom() == null) return;
 
-        String nomType = type.nom().toLowerCase();
-        long jours = ChronoUnit.DAYS.between(dateDebut, dateFin);
+        String nomType = type.nom().trim().toLowerCase();
+        LocalDate dateFinAttendue;
 
-        if (nomType.contains("mensuel") && jours > 31) {
-            throw new IllegalArgumentException("Un abonnement de type Mensuel ne peut pas dépasser 1 mois (31 jours).");
-        } else if (nomType.contains("trimestriel") && jours > 93) {
-            throw new IllegalArgumentException("Un abonnement de type Trimestriel ne peut pas dépasser 3 mois (93 jours).");
-        } else if (nomType.contains("semestriel") && jours > 184) {
-            throw new IllegalArgumentException("Un abonnement de type Semestriel ne peut pas dépasser 6 mois (184 jours).");
-        } else if (nomType.contains("annuel") && jours > 366) {
-            throw new IllegalArgumentException("Un abonnement de type Annuel ne peut pas dépasser 1 an (366 jours).");
+        switch (nomType) {
+            case "mensuel":
+                dateFinAttendue = dateDebut.plusMonths(1);
+                break;
+            case "trimestriel":
+                dateFinAttendue = dateDebut.plusMonths(3);
+                break;
+            case "semestriel":
+                dateFinAttendue = dateDebut.plusMonths(6);
+                break;
+            case "annuel":
+                dateFinAttendue = dateDebut.plusYears(1);
+                break;
+            default:
+                return; // Type non répertorié ou personnalisé
+        }
+
+        if (!dateFin.equals(dateFinAttendue)) {
+            String dureeTexte = switch (nomType) {
+                case "mensuel" -> "1 mois";
+                case "trimestriel" -> "3 mois";
+                case "semestriel" -> "6 mois";
+                case "annuel" -> "1 an";
+                default -> "la durée spécifiée";
+            };
+
+            throw new IllegalArgumentException(
+                String.format("Pour un abonnement %s, la date de fin doit être exactement de %s après la date de début (soit le %s).",
+                    type.nom(), dureeTexte, dateFinAttendue)
+            );
         }
     }
 

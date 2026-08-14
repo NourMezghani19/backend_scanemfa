@@ -1,0 +1,8 @@
+$kind: http-request
+name: Retirer Abonnement
+method: PATCH
+url: '{{baseUrl}}/api/inscriptions/:id/retirer-abonnement'
+order: 7000
+pathVariables:
+  - key: id
+    value: '1'

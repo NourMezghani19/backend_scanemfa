@@ -15,7 +15,6 @@ public class Abonnement {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer idAbonnement;
 
-    
     @ManyToOne
     @JoinColumn(name = "id_partenaire", nullable = false)
     private Partenaire partenaire;
@@ -43,6 +42,7 @@ public class Abonnement {
     public long getDureeVisiteJours() {
         return ChronoUnit.DAYS.between(dateDebut, dateFin);
     }
+
     @Column(name = "est_modele", nullable = false)
-private boolean estModele = true; // true = bloc catalogue (géré par le partenaire) ; false = instance clonée pour un utilisateur
+    private boolean estModele = true; // true = bloc catalogue (géré par le partenaire) ; false = instance clonée pour un utilisateur
 }

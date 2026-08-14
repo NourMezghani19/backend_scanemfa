@@ -1,0 +1,21 @@
+$kind: http-request
+name: Register Utilisateur
+method: POST
+url: '{{baseUrl}}/api/auth/utilisateur/register'
+order: 4000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "nom": "Doe",
+      "prenom": "John",
+      "email": "john@example.com",
+      "telephone": "12345678",
+      "dateNaissance": "1990-01-01",
+      "sexe": "M",
+      "motDePasse": "password123",
+      "confirmMotDePasse": "password123"
+    }

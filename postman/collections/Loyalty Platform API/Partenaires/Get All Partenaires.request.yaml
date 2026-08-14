@@ -1,0 +1,5 @@
+$kind: http-request
+name: Get All Partenaires
+method: GET
+url: '{{baseUrl}}/api/partenaires'
+order: 1000

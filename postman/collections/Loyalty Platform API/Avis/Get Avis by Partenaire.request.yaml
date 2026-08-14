@@ -1,0 +1,8 @@
+$kind: http-request
+name: Get Avis by Partenaire
+method: GET
+url: '{{baseUrl}}/api/avis/partenaire/:idPartenaire'
+order: 1000
+pathVariables:
+  - key: idPartenaire
+    value: '1'

@@ -35,6 +35,18 @@ public class AbonnementService {
                 .map(this::toDtoAvecCompteur)
                 .toList();
     }
+    public List<AbonnementDTO> findActifsByPartenaire(Integer idPartenaire) {
+        return abonnementRepository
+                .findByPartenaireIdPartenaireAndDateFinGreaterThanEqualAndStatutAbonnementRefAbrevAndEstModeleTrue(
+                        idPartenaire, 
+                        LocalDate.now(), 
+                        "ACTIF"
+                )
+                .stream()
+                .map(this::synchroniserStatutExpiration)
+                .map(this::toDtoAvecCompteur)
+                .toList();
+    }
 
     public AbonnementDTO findById(Integer id) {
         Abonnement a = synchroniserStatutExpiration(findEntityById(id));
@@ -77,14 +89,12 @@ public class AbonnementService {
                 .orElseThrow(() -> new EntityNotFoundException("Type abonnement non trouvé"));
         a.setTypeAbonnement(typeEntity);
 
-        // Récupération ciblée uniquement des abonnements du MÊME type pour le chevauchement
         List<Abonnement> abonnementsExistants =
                 abonnementRepository.findByPartenaireIdPartenaireAndTypeAbonnementIdTypeAbonnement(
                         dto.partenaire().idPartenaire(),
                         typeEntity.getIdTypeAbonnement()
                 );
 
-        // Conversion en TypeAbonnementDTO
         TypeAbonnementDTO typeDto = new TypeAbonnementDTO(
                 typeEntity.getIdTypeAbonnement(),
                 null,
@@ -92,8 +102,16 @@ public class AbonnementService {
                 null
         );
 
-        // Validation métier (durée max + chevauchement par type)
+        // Validation métier (durée exacte + chevauchement)
         AbonnementValidator.validate(dto, typeDto, abonnementsExistants, null);
+
+        // 🛑 VALIDATION DES DATES (Empêche la création avec une date expirée)
+        if (dto.dateFin() != null && dto.dateFin().isBefore(LocalDate.now())) {
+            throw new IllegalStateException("Impossible de créer un abonnement dont la date de fin est déjà passéee. ");
+        }
+        if (dto.dateDebut() != null && dto.dateFin() != null && dto.dateFin().isBefore(dto.dateDebut())) {
+            throw new IllegalArgumentException("La date de fin ne peut pas être antérieure à la date de début.");
+        }
 
         a.setDateDebut(dto.dateDebut());
         a.setDateFin(dto.dateFin());
@@ -117,14 +135,12 @@ public class AbonnementService {
             a.setTypeAbonnement(typeEntity);
         }
 
-        // Récupération ciblée uniquement des abonnements du MÊME type
         List<Abonnement> abonnementsExistants =
                 abonnementRepository.findByPartenaireIdPartenaireAndTypeAbonnementIdTypeAbonnement(
                         a.getPartenaire().getIdPartenaire(),
                         typeEntity.getIdTypeAbonnement()
                 );
 
-        // 1. Création du DTO d'abord
         TypeAbonnementDTO typeDto = new TypeAbonnementDTO(
                 typeEntity.getIdTypeAbonnement(),
                 null,
@@ -132,7 +148,7 @@ public class AbonnementService {
                 null
         );
 
-        // 2. Validation ensuite
+        // Validation métier (durée exacte + chevauchement)
         AbonnementValidator.validate(dto, typeDto, abonnementsExistants, id);
 
         a.setDateDebut(dto.dateDebut());
@@ -150,6 +166,7 @@ public class AbonnementService {
         Abonnement saved = abonnementRepository.save(a);
         return toDtoAvecCompteur(saved);
     }
+    
 
     public AbonnementDTO changerStatut(Integer id, String refAbrev) {
         if (!STATUTS_MODIFIABLES_MANUELLEMENT.contains(refAbrev)) {
@@ -218,11 +235,19 @@ public class AbonnementService {
                 .toList();
     }
 
-    private AbonnementDTO toDtoAvecCompteur(Abonnement a) {
-        long nbMembres = inscriptionRepository.countByAbonnementIdAbonnement(a.getIdAbonnement());
-        return AbonnementMapper.toDTO(a, nbMembres);
-    }
+ private AbonnementDTO toDtoAvecCompteur(Abonnement a) {
+    boolean estCatalogueActif = Boolean.TRUE.equals(a.isEstModele())
+            && a.getStatutAbonnement() != null
+            && "ACTIF".equals(a.getStatutAbonnement().getRefAbrev());
 
+    long nbMembres = estCatalogueActif
+            ? inscriptionRepository.countByCloneTypeEtPartenaire(
+                  a.getTypeAbonnement().getIdTypeAbonnement(), a.getPartenaire().getIdPartenaire())
+              + inscriptionRepository.countByAbonnementIdAbonnement(a.getIdAbonnement())
+            : inscriptionRepository.countByAbonnementIdAbonnement(a.getIdAbonnement());
+
+    return AbonnementMapper.toDTO(a, nbMembres);
+}
     private Abonnement synchroniserStatutExpiration(Abonnement a) {
         boolean stockeCommeExpire = a.getStatutAbonnement() != null
                 && "EXPIRE".equals(a.getStatutAbonnement().getRefAbrev());

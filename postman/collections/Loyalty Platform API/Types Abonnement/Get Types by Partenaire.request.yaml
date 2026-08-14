@@ -1,0 +1,8 @@
+$kind: http-request
+name: Get Types by Partenaire
+method: GET
+url: '{{baseUrl}}/api/types-abonnement/partenaire/:idPartenaire'
+order: 3000
+pathVariables:
+  - key: idPartenaire
+    value: '1'
