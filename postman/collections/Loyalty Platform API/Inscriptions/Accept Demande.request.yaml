@@ -1,0 +1,8 @@
+$kind: http-request
+name: Accept Demande
+method: PATCH
+url: '{{baseUrl}}/api/inscriptions/:id/accepter'
+order: 4000
+pathVariables:
+  - key: id
+    value: '1'

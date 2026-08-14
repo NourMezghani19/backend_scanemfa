@@ -1,0 +1,5 @@
+$kind: http-request
+name: 'Get All Avis (Admin)'
+method: GET
+url: '{{baseUrl}}/api/avis/admin'
+order: 1000

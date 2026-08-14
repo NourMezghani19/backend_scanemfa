@@ -1,0 +1,15 @@
+$kind: http-request
+name: Update Partenaire
+method: PUT
+url: '{{baseUrl}}/api/partenaires/:id'
+order: 4000
+pathVariables:
+  - key: id
+    value: '1'
+body:
+  type: formdata
+  content:
+    - key: data
+      type: text
+      value: '{"nom":"Updated Name","emailContact":"updated@partenaire.com","telephone":"87654321","adresse":"456 New St","description":"Updated description"}'
+      contentType: application/json

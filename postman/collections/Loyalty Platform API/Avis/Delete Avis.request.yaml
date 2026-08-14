@@ -1,0 +1,11 @@
+$kind: http-request
+name: Delete Avis
+method: DELETE
+url: '{{baseUrl}}/api/avis/:idAvis'
+order: 4000
+pathVariables:
+  - key: idAvis
+    value: '1'
+queryParams:
+  - key: idPartenaire
+    value: '1'

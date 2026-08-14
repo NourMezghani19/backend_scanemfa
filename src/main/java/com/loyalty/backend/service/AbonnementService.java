@@ -105,6 +105,14 @@ public class AbonnementService {
         // Validation métier (durée exacte + chevauchement)
         AbonnementValidator.validate(dto, typeDto, abonnementsExistants, null);
 
+        // 🛑 VALIDATION DES DATES (Empêche la création avec une date expirée)
+        if (dto.dateFin() != null && dto.dateFin().isBefore(LocalDate.now())) {
+            throw new IllegalStateException("Impossible de créer un abonnement dont la date de fin est déjà passéee. ");
+        }
+        if (dto.dateDebut() != null && dto.dateFin() != null && dto.dateFin().isBefore(dto.dateDebut())) {
+            throw new IllegalArgumentException("La date de fin ne peut pas être antérieure à la date de début.");
+        }
+
         a.setDateDebut(dto.dateDebut());
         a.setDateFin(dto.dateFin());
         a.setPrix(dto.prix());
@@ -227,10 +235,17 @@ public class AbonnementService {
                 .toList();
     }
 
-    private AbonnementDTO toDtoAvecCompteur(Abonnement a) {
-    long nbMembres = Boolean.TRUE.equals(a.isEstModele())
-            ? inscriptionRepository.countByAbonnement_AbonnementModele_IdAbonnement(a.getIdAbonnement())
+ private AbonnementDTO toDtoAvecCompteur(Abonnement a) {
+    boolean estCatalogueActif = Boolean.TRUE.equals(a.isEstModele())
+            && a.getStatutAbonnement() != null
+            && "ACTIF".equals(a.getStatutAbonnement().getRefAbrev());
+
+    long nbMembres = estCatalogueActif
+            ? inscriptionRepository.countByCloneTypeEtPartenaire(
+                  a.getTypeAbonnement().getIdTypeAbonnement(), a.getPartenaire().getIdPartenaire())
+              + inscriptionRepository.countByAbonnementIdAbonnement(a.getIdAbonnement())
             : inscriptionRepository.countByAbonnementIdAbonnement(a.getIdAbonnement());
+
     return AbonnementMapper.toDTO(a, nbMembres);
 }
     private Abonnement synchroniserStatutExpiration(Abonnement a) {

@@ -1,0 +1,17 @@
+$kind: http-request
+name: Create Type Abonnement
+method: POST
+url: '{{baseUrl}}/api/types-abonnement'
+order: 4000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "nom": "Premium",
+      "description": "Premium membership",
+      "dureeJours": 365,
+      "idPartenaire": 1
+    }

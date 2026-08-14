@@ -1,0 +1,8 @@
+$kind: http-request
+name: Get Abonnements by Utilisateur
+method: GET
+url: '{{baseUrl}}/api/abonnements/utilisateur/:idUtilisateur'
+order: 3000
+pathVariables:
+  - key: idUtilisateur
+    value: '1'

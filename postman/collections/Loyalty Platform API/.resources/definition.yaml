@@ -1,0 +1,7 @@
+$kind: collection
+name: Loyalty Platform API
+variables:
+  - key: baseUrl
+    value: 'http://localhost:8081'
+  - key: token
+    value: ''

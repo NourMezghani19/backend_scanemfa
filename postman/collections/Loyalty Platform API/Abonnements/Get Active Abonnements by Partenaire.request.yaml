@@ -1,0 +1,8 @@
+$kind: http-request
+name: Get Active Abonnements by Partenaire
+method: GET
+url: '{{baseUrl}}/api/abonnements/partenaire/:idPartenaire/actifs'
+order: 5000
+pathVariables:
+  - key: idPartenaire
+    value: '1'

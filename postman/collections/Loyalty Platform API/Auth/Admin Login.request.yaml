@@ -1,0 +1,15 @@
+$kind: http-request
+name: Admin Login
+method: POST
+url: '{{baseUrl}}/api/auth/admin/login'
+order: 1000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "admin@example.com",
+      "motDePasse": "password123"
+    }

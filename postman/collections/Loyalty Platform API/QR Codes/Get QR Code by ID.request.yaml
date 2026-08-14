@@ -1,0 +1,8 @@
+$kind: http-request
+name: Get QR Code by ID
+method: GET
+url: '{{baseUrl}}/api/qrcode/:id'
+order: 2000
+pathVariables:
+  - key: id
+    value: '1'

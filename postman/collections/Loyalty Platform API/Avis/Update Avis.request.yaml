@@ -1,0 +1,21 @@
+$kind: http-request
+name: Update Avis
+method: PUT
+url: '{{baseUrl}}/api/avis/:idAvis'
+order: 3000
+headers:
+  - key: Content-Type
+    value: application/json
+pathVariables:
+  - key: idAvis
+    value: '1'
+queryParams:
+  - key: idPartenaire
+    value: '1'
+body:
+  type: json
+  content: |-
+    {
+      "commentaire": "Updated comment",
+      "note": 4
+    }

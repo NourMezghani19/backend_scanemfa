@@ -49,7 +49,7 @@ public class AbonnementController {
         return ResponseEntity.ok(abonnementService.findActifsByPartenaire(idPartenaire));
     }
 
-    @GetMapping("/{id}/est-valide")
+    /*@GetMapping("/{id}/est-valide")
     public boolean estValide(@PathVariable Integer id) {
         return abonnementService.verifierValidite(id);
     }
@@ -57,7 +57,7 @@ public class AbonnementController {
     @GetMapping("/{id}/jours-restants")
     public long getJoursRestants(@PathVariable Integer id) {
         return abonnementService.getJoursRestants(id);
-    }
+    }*/
 
     @PostMapping
     public AbonnementDTO create(@RequestBody AbonnementDTO dto) {

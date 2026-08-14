@@ -34,7 +34,16 @@ public interface InscriptionRepository extends JpaRepository<Inscription, Intege
         @Param("search") String search,
         Pageable pageable
     );
-    
+
+    @Query("""
+        SELECT COUNT(i) FROM Inscription i
+        WHERE i.abonnement.estModele = false
+        AND i.abonnement.typeAbonnement.idTypeAbonnement = :idTypeAbonnement
+        AND i.abonnement.partenaire.idPartenaire = :idPartenaire
+        """)
+    long countByCloneTypeEtPartenaire(@Param("idTypeAbonnement") Integer idTypeAbonnement,
+                                       @Param("idPartenaire") Integer idPartenaire);
+
     List<Inscription> findByAbonnementIdAbonnementIn(List<Integer> idsAbonnement);
  
     /**
@@ -52,5 +61,4 @@ Optional<Inscription> findByUtilisateur_IdUtilisateurAndPartenaire_IdPartenaire(
 
 List<Inscription> findByUtilisateur_IdUtilisateurAndAbonnement_StatutAbonnement_RefAbrev(
         Integer idUtilisateur, String refAbrev);
-    long countByAbonnement_AbonnementModele_IdAbonnement(Integer idAbonnementModele);
-    }
+}

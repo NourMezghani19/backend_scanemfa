@@ -1,0 +1,17 @@
+$kind: http-request
+name: Create Inscription Demande
+method: POST
+url: '{{baseUrl}}/api/inscriptions/demande'
+order: 2000
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Authorization
+    value: 'Bearer {{token}}'
+body:
+  type: json
+  content: |-
+    {
+      "idUtilisateur": 1,
+      "idTypeAbonnement": 1
+    }

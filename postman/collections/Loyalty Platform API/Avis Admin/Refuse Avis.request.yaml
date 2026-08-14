@@ -1,0 +1,8 @@
+$kind: http-request
+name: Refuse Avis
+method: PUT
+url: '{{baseUrl}}/api/avis/admin/:id/refuser'
+order: 3000
+pathVariables:
+  - key: id
+    value: '1'
