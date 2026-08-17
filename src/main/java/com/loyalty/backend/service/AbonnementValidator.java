@@ -10,36 +10,74 @@ import java.util.Set;
 
 /**
  * Règles de validation métier pour la création/modification d'un abonnement.
+ *
+ * Répartition des champs par mode :
+ * - ACCES_CONTINU        : prix + description uniquement.
+ * - BILLET_UNIQUE         : + titre, dateDebut, dateFin, heureDebut, heureFin.
+ * - CARNET_CREDITS        : + titre, dateDebut, dateFin, heureDebut, heureFin, nbUtilisationsMax.
+ * - HORODATE              : + titre, dateDebut, dateFin, heureDebut, heureFin.
+ * - ABONNEMENT            : + titre, dateDebut, dateFin, heureDebut, heureFin,
+ *                            avec contrôle de durée exacte (mensuel/trimestriel/...) et anti-chevauchement.
  */
 public class AbonnementValidator {
 
     private static final Set<String> STATUTS_NON_BLOQUANTS = Set.of("EXPIRE", "REFUSE");
 
     public static void validate(
-            AbonnementDTO dto,
-            TypeAbonnementDTO type,
-            List<Abonnement> abonnementsExistants,
-            Integer idEnCoursDeModification
+        AbonnementDTO dto,
+        TypeAbonnementDTO type,
+        List<Abonnement> abonnementsExistants,
+        Integer idEnCoursDeModification,
+        String modePartenaire   // ← refAbrev du mode
     ) {
-        if (dto.dateDebut() == null || dto.dateFin() == null) {
-            throw new IllegalArgumentException("Les dates de début et de fin sont obligatoires.");
-        }
-        if (!dto.dateFin().isAfter(dto.dateDebut())) {
-            throw new IllegalArgumentException("La date de fin doit être après la date de début.");
-        }
         if (dto.prix() == null || dto.prix() <= 0) {
             throw new IllegalArgumentException("Le prix doit être supérieur à 0.");
         }
 
-        // 1. Validation de la durée exacte selon le type
-        validerDureeExacte(dto.dateDebut(), dto.dateFin(), type);
+        if ("ACCES_CONTINU".equals(modePartenaire)) {
+            // Rien de plus à valider : prix + description uniquement.
+            return;
+        }
 
-        // 2. Vérification du chevauchement (filtré STRICTEMENT par le même type)
-        verifierChevauchement(dto, type, abonnementsExistants, idEnCoursDeModification);
+        // Tous les autres modes (BILLET_UNIQUE, CARNET_CREDITS, HORODATE, ABONNEMENT)
+        // partagent : titre + dates + heures obligatoires.
+        if (dto.titre() == null || dto.titre().isBlank()) {
+            throw new IllegalArgumentException("Le titre est obligatoire.");
+        }
+        if (dto.dateDebut() == null || dto.dateFin() == null) {
+            throw new IllegalArgumentException("Les dates de début et de fin sont obligatoires.");
+        }
+        if (dto.dateFin().isBefore(dto.dateDebut())) {
+            throw new IllegalArgumentException("La date de fin doit être après ou égale à la date de début.");
+        }
+        if (dto.heureDebut() == null || dto.heureFin() == null) {
+            throw new IllegalArgumentException("Les heures de début et de fin sont obligatoires.");
+        }
+
+        switch (modePartenaire) {
+            case "CARNET_CREDITS" -> {
+                if (dto.nbUtilisationsMax() == null || dto.nbUtilisationsMax() <= 0) {
+                    throw new IllegalArgumentException("Le nombre d'utilisations doit être supérieur à 0.");
+                }
+            }
+            case "ABONNEMENT" -> {
+                if (!dto.dateFin().isAfter(dto.dateDebut())) {
+                    throw new IllegalArgumentException("La date de fin doit être après la date de début.");
+                }
+                validerDureeExacte(dto.dateDebut(), dto.dateFin(), type);
+                verifierChevauchement(dto, type, abonnementsExistants, idEnCoursDeModification);
+            }
+            case "BILLET_UNIQUE", "HORODATE" -> {
+                // Événement ponctuel (film, concert, créneau parking...) :
+                // dateDebut == dateFin est autorisé (même journée), pas de contrôle de durée exacte.
+            }
+            default -> throw new IllegalArgumentException("Mode partenaire inconnu : " + modePartenaire);
+        }
     }
 
     /**
      * Vérifie que la date de fin correspond exactement à la durée prévue selon le type d'abonnement.
+     * Ne s'applique qu'au mode ABONNEMENT (durée fixe au sens du cahier des charges).
      */
     private static void validerDureeExacte(LocalDate dateDebut, LocalDate dateFin, TypeAbonnementDTO type) {
         if (type == null || type.nom() == null) return;
@@ -82,6 +120,8 @@ public class AbonnementValidator {
 
     /**
      * Empêche deux abonnements DU MÊME TYPE d'un même partenaire de se chevaucher.
+     * N'est appelée que pour le mode ABONNEMENT (les autres modes datés sont des
+     * événements ponctuels indépendants : deux films peuvent avoir lieu le même jour).
      */
     private static void verifierChevauchement(
             AbonnementDTO dto,
@@ -95,13 +135,11 @@ public class AbonnementValidator {
         Integer idNouveauType = (type != null) ? type.idTypeAbonnement() : null;
 
         for (Abonnement existant : abonnementsExistants) {
-            // Ignorer l'abonnement en cours de modification
             if (idEnCoursDeModification != null
                     && idEnCoursDeModification.equals(existant.getIdAbonnement())) {
                 continue;
             }
 
-            // Ignorer si le statut est non bloquant (EXPIRE, REFUSE)
             String statutExistant = existant.getStatutAbonnement() != null
                     ? existant.getStatutAbonnement().getRefAbrev()
                     : null;
@@ -109,12 +147,10 @@ public class AbonnementValidator {
                 continue;
             }
 
-            // Récupération de l'ID du type de l'abonnement existant
-            Integer idTypeExistant = existant.getTypeAbonnement() != null 
-                    ? existant.getTypeAbonnement().getIdTypeAbonnement() 
+            Integer idTypeExistant = existant.getTypeAbonnement() != null
+                    ? existant.getTypeAbonnement().getIdTypeAbonnement()
                     : null;
 
-            // SI LES TYPES SONT DIFFÉRENTS : On ignore le chevauchement (autorisé)
             if (idTypeExistant != null && idNouveauType != null && !idTypeExistant.equals(idNouveauType)) {
                 continue;
             }
@@ -122,17 +158,16 @@ public class AbonnementValidator {
             LocalDate existantDebut = existant.getDateDebut();
             LocalDate existantFin = existant.getDateFin();
 
-            // Vérification de la superposition des dates
             boolean chevauche = nouveauDebut.isBefore(existantFin)
                     && nouveauFin.isAfter(existantDebut);
 
             if (chevauche) {
-                String nomTypeDisplay = existant.getTypeAbonnement() != null 
-                        ? existant.getTypeAbonnement().getNom() 
+                String nomTypeDisplay = existant.getTypeAbonnement() != null
+                        ? existant.getTypeAbonnement().getNom()
                         : "ce type";
 
                 throw new IllegalStateException(
-                        "Cette période chevauche un abonnement existant de type « " + nomTypeDisplay + " » (" 
+                        "Cette période chevauche un abonnement existant de type « " + nomTypeDisplay + " » ("
                         + existantDebut + " → " + existantFin + ", statut " + statutExistant
                         + "). Choisissez d'autres dates ou attendez son expiration."
                 );

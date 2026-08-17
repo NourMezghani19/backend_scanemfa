@@ -2,7 +2,8 @@ package com.loyalty.backend.dto;
 
 public record PartenaireUpdateDTO(
     String nomEtablissement,
-    String secteurActivite,
+    Integer idSecteurActivite,
+    Integer idMode,
     String adresse,
     String emailContact,
     String numTelephone
