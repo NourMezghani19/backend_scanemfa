@@ -20,7 +20,6 @@ public class Partenaire {
     @Column(name = "mot_de_passe", nullable = false)
     private String motDePasse;
 
-    private String secteurActivite;
     private String adresse;
 
     @Column(name = "email_contact", unique = true, nullable = false)
@@ -31,6 +30,14 @@ public class Partenaire {
     
     @Column(columnDefinition = "LONGTEXT")
     private String logo;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_secteur_activite", nullable = false)
+    private CodeReference secteurActivite;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_mode", nullable = false)
+    private CodeReference mode;
 
     @Column(name = "date_creation")
     private LocalDateTime dateCreation = LocalDateTime.now();

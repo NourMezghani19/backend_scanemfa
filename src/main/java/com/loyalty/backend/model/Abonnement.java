@@ -23,10 +23,10 @@ public class Abonnement {
     @JoinColumn(name = "id_type_abonnement", nullable = false)
     private TypeAbonnement typeAbonnement;
 
-    @Column(name = "date_debut", nullable = false)
+    @Column(name = "date_debut")
     private LocalDate dateDebut;
 
-    @Column(name = "date_fin", nullable = false)
+    @Column(name = "date_fin")
     private LocalDate dateFin;
 
     @ManyToOne
@@ -39,10 +39,20 @@ public class Abonnement {
     private String description;
 
     @Transient
-    public long getDureeVisiteJours() {
-        return ChronoUnit.DAYS.between(dateDebut, dateFin);
-    }
-
+    public Long getDureeVisiteJours() {
+    if (dateDebut == null || dateFin == null) return null;
+    return ChronoUnit.DAYS.between(dateDebut, dateFin);
+}
+@Column(name = "nb_utilisations_max")
+private Integer nbUtilisationsMax;
     @Column(name = "est_modele", nullable = false)
     private boolean estModele = true; // true = bloc catalogue (géré par le partenaire) ; false = instance clonée pour un utilisateur
+    @Column(name = "titre")
+private String titre;
+ 
+@Column(name = "heure_debut")
+private java.time.LocalTime heureDebut;
+ 
+@Column(name = "heure_fin")
+private java.time.LocalTime heureFin;
 }
