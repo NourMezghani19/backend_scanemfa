@@ -1,29 +1,31 @@
 package com.loyalty.backend.controller;
 
-import com.loyalty.backend.dto.CodeReferenceDTO;
-import com.loyalty.backend.dto.PartenaireCreateDTO;
-import com.loyalty.backend.dto.PartenaireDTO;
-import com.loyalty.backend.dto.PartenaireUpdateDTO;
-import com.loyalty.backend.dto.SecteurDTO;
-import com.loyalty.backend.service.PartenaireService;
-import lombok.RequiredArgsConstructor;
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.List;
-import java.util.Map;
+import com.loyalty.backend.dto.ChangePasswordRequest;
+import com.loyalty.backend.dto.PartenaireCreateDTO;
+import com.loyalty.backend.dto.PartenaireDTO;
+import com.loyalty.backend.dto.PartenaireUpdateDTO;
+import com.loyalty.backend.dto.VerificationEmailDTO;
+import com.loyalty.backend.service.UtilisateurService;
+import com.loyalty.backend.service.PartenaireService;
 
-// ⚠️ Ce fichier n'existait pas dans ce que vous m'avez fourni.
-// Si vous avez déjà un PartenaireController, ne remplacez pas le vôtre :
-// copiez juste les 2 méthodes getSecteurs()/getModes() dedans.
+import lombok.RequiredArgsConstructor;
+
 @RestController
 @RequestMapping("/api/partenaires")
 @RequiredArgsConstructor
 public class PartenaireController {
 
     private final PartenaireService partenaireService;
+    private final UtilisateurService utilisateurService;  // <-- ajouté
 
     @GetMapping
     public List<PartenaireDTO> getAll() {
@@ -35,64 +37,65 @@ public class PartenaireController {
         return partenaireService.findById(id);
     }
 
-    // Liste fermée des domaines, chacun avec son mode par défaut éventuel
-    @GetMapping("/secteurs")
-    public List<SecteurDTO> getSecteurs() {
-        return partenaireService.findAllSecteurs();
-    }
-
-    // Les 5 modes disponibles (Accès continu, Billet unique, Carnet/crédits, Horodaté, Abonnement)
-    @GetMapping("/modes")
-    public List<CodeReferenceDTO> getModes() {
-        return partenaireService.findAllModes();
-    }
-
-    @PostMapping(consumes = "multipart/form-data")
-    public ResponseEntity<PartenaireDTO> create(
-            @RequestParam String nomEtablissement,
-            @RequestParam Integer idSecteurActivite,
-            @RequestParam(required = false) Integer idMode,
-            @RequestParam String adresse,
-            @RequestParam String emailContact,
-            @RequestParam String numTelephone,
-            @RequestParam(required = false) MultipartFile logo
-    ) {
-        PartenaireCreateDTO dto = new PartenaireCreateDTO(
-                nomEtablissement, idSecteurActivite, idMode, adresse, emailContact, numTelephone, null
-        );
-        PartenaireDTO created = partenaireService.create(dto, logo);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
-    }
-
-    @PutMapping(value = "/{id}", consumes = "multipart/form-data")
+    @PutMapping(value = "/{id}", consumes = {"multipart/form-data"})
     public PartenaireDTO update(
             @PathVariable Integer id,
-            @RequestParam String nomEtablissement,
-            @RequestParam Integer idSecteurActivite,
-            @RequestParam(required = false) Integer idMode,
-            @RequestParam String adresse,
-            @RequestParam String emailContact,
-            @RequestParam String numTelephone,
-            @RequestParam(required = false) MultipartFile logo
-    ) {
-        PartenaireUpdateDTO dto = new PartenaireUpdateDTO(
-                nomEtablissement, idSecteurActivite, idMode, adresse, emailContact, numTelephone
-        );
+            @RequestPart("data") PartenaireUpdateDTO dto,
+            @RequestPart(value = "logo", required = false) MultipartFile logo) {
         return partenaireService.update(id, dto, logo);
     }
 
-    @PatchMapping("/{id}/mot-de-passe")
-    public ResponseEntity<Void> changerMotDePasse(
+    @PutMapping("/{id}/mot-de-passe")
+    public ResponseEntity<?> changerMotDePasse(
             @PathVariable Integer id,
-            @RequestBody Map<String, String> body
-    ) {
-        partenaireService.changerMotDePasse(id, body.get("ancien"), body.get("nouveau"));
-        return ResponseEntity.noContent().build();
+            @RequestBody ChangePasswordRequest request,
+            Authentication authentication) {
+
+        String identite = (String) authentication.getPrincipal();
+        String[] parts = identite.split(":");
+
+        if (parts.length != 2 || !"PARTENAIRE".equals(parts[0])) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Action non autorisée.");
+        }
+
+        Integer idConnecte = Integer.valueOf(parts[1]);
+        if (!idConnecte.equals(id)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Action non autorisée.");
+        }
+
+        try {
+            partenaireService.changerMotDePasse(id, request.getAncienMotDePasse(), request.getNouveauMotDePasse());
+            return ResponseEntity.ok().build();
+        } catch (BadCredentialsException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Ancien mot de passe incorrect.");
+        }
+    }
+
+    @PostMapping(consumes = {"multipart/form-data"})
+    public ResponseEntity<PartenaireDTO> create(
+            @RequestPart("data") PartenaireCreateDTO request,
+            @RequestPart(value = "logo", required = false) MultipartFile logo) {
+        PartenaireDTO created = partenaireService.create(request, logo);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Integer id) {
         partenaireService.delete(id);
         return ResponseEntity.noContent().build();
+    }
+    @GetMapping("/verifier-email")
+    public ResponseEntity<VerificationEmailDTO> verifierEmail(
+            @RequestParam String email,
+            Authentication authentication) {
+
+        String identite = (String) authentication.getPrincipal();
+        String[] parts = identite.split(":");
+        Integer idPartenaire = (parts.length == 2 && "PARTENAIRE".equals(parts[0]))
+                ? Integer.valueOf(parts[1])
+                : null;
+
+        VerificationEmailDTO resultat = utilisateurService.verifierEmail(email, idPartenaire);
+        return ResponseEntity.ok(resultat);
     }
 }
