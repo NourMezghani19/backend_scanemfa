@@ -12,11 +12,15 @@ public class AbonnementMapper {
             a.getIdAbonnement(),
             PartenaireMapper.toDTO(a.getPartenaire()),
             TypeAbonnementMapper.toDTO(a.getTypeAbonnement()),
+            a.getTitre(),
             a.getDateDebut(),
             a.getDateFin(),
+            a.getHeureDebut(),
+            a.getHeureFin(),
             toStatutDTO(a.getStatutAbonnement()),
             a.getPrix(),
             a.getDescription(),
+            a.getNbUtilisationsMax(),
             a.getDureeVisiteJours(),
             nbMembres
         );
