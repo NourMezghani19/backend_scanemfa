@@ -19,5 +19,17 @@ public class TypeAbonnement {
 
     @Column(nullable = false)
     private String nom;
+    // Ajoutez ce champ dans votre classe TypeAbonnement
+    @Column(name = "duree_jours")
+    private Integer dureeJours;
+
+    // + Getters et Setters associés
+    public Integer getDureeJours() {
+        return dureeJours;
+    }
+
+    public void setDureeJours(Integer dureeJours) {
+        this.dureeJours = dureeJours;
+    }
     
 }

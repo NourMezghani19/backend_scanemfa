@@ -108,6 +108,7 @@ public class AbonnementService {
                 typeEntity.getIdTypeAbonnement(),
                 null,
                 typeEntity.getNom(),
+                typeEntity.getDureeJours(),
                 null
         );
 
@@ -155,6 +156,7 @@ public class AbonnementService {
                 typeEntity.getIdTypeAbonnement(),
                 null,
                 typeEntity.getNom(),
+                typeEntity.getDureeJours(),
                 null
         );
 

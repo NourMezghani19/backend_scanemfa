@@ -49,25 +49,26 @@ public class TypeAbonnementService {
     }
 
     public TypeAbonnementDTO create(TypeAbonnementCreateRequest request) {
-        Partenaire partenaire = partenaireRepository.findById(request.idPartenaire())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Partenaire introuvable : " + request.idPartenaire()));
+    Partenaire partenaire = partenaireRepository.findById(request.idPartenaire())
+            .orElseThrow(() -> new EntityNotFoundException(
+                    "Partenaire introuvable : " + request.idPartenaire()));
 
-        // ---- VALIDATION : Doublon de nom à la création ----
-        if (typeAbonnementRepository.existsByNomAndPartenaireIdPartenaire(request.nom(), request.idPartenaire())) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Un type d'abonnement avec le nom '" + request.nom() + "' existe déjà pour ce partenaire."
-            );
-        }
-
-        TypeAbonnement typeAbonnement = new TypeAbonnement();
-        typeAbonnement.setNom(request.nom());
-        typeAbonnement.setPartenaire(partenaire);
-
-        TypeAbonnement saved = typeAbonnementRepository.save(typeAbonnement);
-        return toDTOWithCount(saved);
+    // ---- VALIDATION : Doublon de nom à la création ----
+    if (typeAbonnementRepository.existsByNomAndPartenaireIdPartenaire(request.nom(), request.idPartenaire())) {
+        throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Un type d'abonnement avec le nom '" + request.nom() + "' existe déjà pour ce partenaire."
+        );
     }
+
+    TypeAbonnement typeAbonnement = new TypeAbonnement();
+    typeAbonnement.setNom(request.nom());
+    typeAbonnement.setDureeJours(request.dureeJours()); // <-- AFFECTATION MANQUANTE
+    typeAbonnement.setPartenaire(partenaire);
+
+    TypeAbonnement saved = typeAbonnementRepository.save(typeAbonnement);
+    return toDTOWithCount(saved);
+}
 
     public TypeAbonnementDTO update(Integer id, TypeAbonnementUpdateRequest request) {
         TypeAbonnement typeAbonnement = getOrThrow(id);
@@ -82,6 +83,7 @@ public class TypeAbonnementService {
         }
 
         typeAbonnement.setNom(request.nom());
+        typeAbonnement.setDureeJours(request.dureeJours()); // <-- Pensez à l'ajouter aussi dans l'update
 
         TypeAbonnement saved = typeAbonnementRepository.save(typeAbonnement);
         return toDTOWithCount(saved);
