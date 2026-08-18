@@ -1,0 +1,558 @@
+{
+  "info": {
+    "name": "Auth - Mot de passe oublié",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1 - Forgot Password",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Response has a message', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.message).to.be.a('string');",
+              "});",
+              "",
+              "pm.test('Response time is less than 2000ms', function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/utilisateur/forgot-password",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "utilisateur",
+            "forgot-password"
+          ]
+        }
+      }
+    },
+    {
+      "name": "2 - Get Code (endpoint de test)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Code recuperé et stocké dans variable', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.code).to.be.a('string');",
+              "    pm.expect(json.code.length).to.eql(6);",
+              "    pm.collectionVariables.set('lastCode', json.code);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/test/last-code?email={{testEmail}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "test",
+            "last-code"
+          ],
+          "query": [
+            {
+              "key": "email",
+              "value": "{{testEmail}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "3 - Verify Code",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Message indique code valide', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.message).to.include('valide');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"code\": \"{{lastCode}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/utilisateur/verify-code",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "utilisateur",
+            "verify-code"
+          ]
+        }
+      }
+    },
+    {
+      "name": "4 - Reset Password",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Message confirme reinitialisation', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.message).to.include('succès');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"code\": \"{{lastCode}}\",\n  \"nouveauMotDePasse\": \"NouveauPass123!\",\n  \"confirmMotDePasse\": \"NouveauPass123!\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/utilisateur/reset-password",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "utilisateur",
+            "reset-password"
+          ]
+        }
+      }
+    },
+    {
+      "name": "5 - Forgot Password - Email inexistant",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/utilisateur/forgot-password",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "utilisateur",
+            "forgot-password"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{nonexistentEmail}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 404', function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "",
+              "pm.test('Message indique compte introuvable', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.message).to.include('Aucun compte');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6 - Verify Code - Aucun code actif",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/utilisateur/verify-code",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "utilisateur",
+            "verify-code"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{nonexistentEmail}}\",\n  \"code\": \"999999\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test('Message indique aucun code actif', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.message).to.include('Aucun code actif');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7 - Forgot Password (regenere un code)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/utilisateur/forgot-password",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "utilisateur",
+            "forgot-password"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8 - Get Code (endpoint de test)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/test/last-code?email={{testEmail}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "test",
+            "last-code"
+          ],
+          "query": [
+            {
+              "key": "email",
+              "value": "{{testEmail}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Code recupere et stocke', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.code).to.be.a('string');",
+              "    pm.collectionVariables.set('lastCode', json.code);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9 - Verify Code - Code incorrect",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/utilisateur/verify-code",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "utilisateur",
+            "verify-code"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"code\": \"000000\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test('Message indique code incorrect', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.message).to.include('incorrect');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 - Resend Code - Trop rapide (cooldown)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/utilisateur/resend-code",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "utilisateur",
+            "resend-code"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 429', function () {",
+              "    pm.response.to.have.status(429);",
+              "});",
+              "",
+              "pm.test('Message indique patienter', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.message).to.include('patienter');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 - Reset Password - Mots de passe differents",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/utilisateur/reset-password",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "utilisateur",
+            "reset-password"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"code\": \"{{lastCode}}\",\n  \"nouveauMotDePasse\": \"PasswordA123!\",\n  \"confirmMotDePasse\": \"PasswordB456!\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test('Message indique mots de passe differents', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.message).to.include('correspondent pas');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 - Verify Code - Code valide (confirmation)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/utilisateur/verify-code",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "utilisateur",
+            "verify-code"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"code\": \"{{lastCode}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Message indique code valide', function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json.message).to.include('valide');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "lastCode",
+      "value": ""
+    }
+  ]
+}

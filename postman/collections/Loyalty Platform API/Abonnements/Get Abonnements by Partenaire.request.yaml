@@ -1,8 +1,0 @@
-$kind: http-request
-name: Get Abonnements by Partenaire
-method: GET
-url: '{{baseUrl}}/api/abonnements/partenaire/:idPartenaire'
-order: 4000
-pathVariables:
-  - key: idPartenaire
-    value: '1'

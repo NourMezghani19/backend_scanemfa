@@ -1,0 +1,20 @@
+{
+  "name": "Local - Test",
+  "values": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081",
+      "enabled": true
+    },
+    {
+      "key": "testEmail",
+      "value": "meselmenifarah@gmail.com",
+      "enabled": true
+    },
+    {
+      "key": "nonexistentEmail",
+      "value": "utilisateur_inexistant_999@example.com",
+      "enabled": true
+    }
+  ]
+}

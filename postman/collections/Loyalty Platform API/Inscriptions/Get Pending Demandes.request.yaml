@@ -1,8 +1,0 @@
-$kind: http-request
-name: Get Pending Demandes
-method: GET
-url: '{{baseUrl}}/api/inscriptions/utilisateur/:idUtilisateur/en-attente'
-order: 3000
-pathVariables:
-  - key: idUtilisateur
-    value: '1'

@@ -1,5 +1,0 @@
-$kind: http-request
-name: 'Get Published Avis (Public)'
-method: GET
-url: '{{baseUrl}}/api/public/avis'
-order: 2000
