@@ -126,8 +126,10 @@ public class AbonnementService {
         a.setPrix(dto.prix());
         a.setDescription(dto.description());
 
-        a.setStatutAbonnement(codeReferenceRepository.findByRefDomaineAndRefAbrev(STATUT_DOMAINE, "ACTIF")
-                .orElseThrow(() -> new EntityNotFoundException("Statut ACTIF non trouvé")));
+        a.setStatutAbonnement(modeAvecPeriode
+                ? codeReferenceRepository.findByRefDomaineAndRefAbrev(STATUT_DOMAINE, "ACTIF")
+                        .orElseThrow(() -> new EntityNotFoundException("Statut ACTIF non trouvé"))
+                : null);
 
         Abonnement saved = abonnementRepository.save(a);
         return AbonnementMapper.toDTO(saved, 0L);
@@ -170,12 +172,20 @@ public class AbonnementService {
         a.setPrix(dto.prix());
         a.setDescription(dto.description());
 
-        boolean etaitExpire = a.getStatutAbonnement() != null
-                && "EXPIRE".equals(a.getStatutAbonnement().getRefAbrev());
-        // La réactivation automatique par date ne concerne que les modes à période
-        if (modeAvecPeriode && etaitExpire && !a.getDateFin().isBefore(LocalDate.now())) {
+        if (!modeAvecPeriode) {
+            // Le mode ne gère pas de statut (Accès continu) : la notion Actif/Expiré ne s'applique pas.
+            a.setStatutAbonnement(null);
+        } else if (a.getStatutAbonnement() == null) {
+            // Cas où l'abonnement n'avait pas encore de statut (ex: mode changé depuis Accès continu).
             a.setStatutAbonnement(codeReferenceRepository.findByRefDomaineAndRefAbrev(STATUT_DOMAINE, "ACTIF")
                     .orElseThrow(() -> new EntityNotFoundException("Statut ACTIF non trouvé")));
+        } else {
+            boolean etaitExpire = "EXPIRE".equals(a.getStatutAbonnement().getRefAbrev());
+            // La réactivation automatique par date ne concerne que les modes à période
+            if (etaitExpire && !a.getDateFin().isBefore(LocalDate.now())) {
+                a.setStatutAbonnement(codeReferenceRepository.findByRefDomaineAndRefAbrev(STATUT_DOMAINE, "ACTIF")
+                        .orElseThrow(() -> new EntityNotFoundException("Statut ACTIF non trouvé")));
+            }
         }
 
         Abonnement saved = abonnementRepository.save(a);
@@ -189,6 +199,11 @@ public class AbonnementService {
         }
 
         Abonnement a = findEntityById(id);
+
+        if (a.getStatutAbonnement() == null && !MODES_A_PERIODE.contains(a.getPartenaire().getMode().getRefAbrev())) {
+            throw new IllegalStateException(
+                    "Ce partenaire est en mode Accès continu : la notion de statut Actif/Expiré ne s'applique pas.");
+        }
 
         if ("ACTIF".equals(refAbrev) && a.getDateFin() != null && a.getDateFin().isBefore(LocalDate.now())) {
             throw new IllegalStateException(
@@ -256,9 +271,10 @@ public class AbonnementService {
     }
 
     private AbonnementDTO toDtoAvecCompteur(Abonnement a) {
+        // Accès continu n'a pas de statutAbonnement (null) : il est considéré actif en permanence.
         boolean estCatalogueActif = Boolean.TRUE.equals(a.isEstModele())
-                && a.getStatutAbonnement() != null
-                && "ACTIF".equals(a.getStatutAbonnement().getRefAbrev());
+                && (a.getStatutAbonnement() == null
+                    || "ACTIF".equals(a.getStatutAbonnement().getRefAbrev()));
 
         long nbMembres = estCatalogueActif
                 ? inscriptionRepository.countByCloneTypeEtPartenaire(
