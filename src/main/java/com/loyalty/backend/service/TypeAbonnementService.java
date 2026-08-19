@@ -64,6 +64,7 @@ public class TypeAbonnementService {
     TypeAbonnement typeAbonnement = new TypeAbonnement();
     typeAbonnement.setNom(request.nom());
     typeAbonnement.setDureeJours(request.dureeJours()); // <-- AFFECTATION MANQUANTE
+    typeAbonnement.setNbfois(request.nbfois());
     typeAbonnement.setPartenaire(partenaire);
 
     TypeAbonnement saved = typeAbonnementRepository.save(typeAbonnement);
@@ -84,6 +85,7 @@ public class TypeAbonnementService {
 
         typeAbonnement.setNom(request.nom());
         typeAbonnement.setDureeJours(request.dureeJours()); // <-- Pensez à l'ajouter aussi dans l'update
+        typeAbonnement.setNbfois(request.nbfois()); // <-- Pensez à l'ajouter aussi dans l'update
 
         TypeAbonnement saved = typeAbonnementRepository.save(typeAbonnement);
         return toDTOWithCount(saved);

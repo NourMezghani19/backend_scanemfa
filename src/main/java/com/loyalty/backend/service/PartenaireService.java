@@ -167,10 +167,10 @@ public class PartenaireService {
             errors.put("nomEtablissement", "Ce nom d'établissement est déjà utilisé.");
         }
 
-        if (partenaireRepository.existsByNumTelephoneAndIdPartenaireNot(numTelNettoye, id)
-                || utilisateurRepository.existsByTelephone(numTelNettoye)) {
-            errors.put("numTelephone", "Ce numéro de téléphone est déjà utilisé dans le système.");
-        }
+        if (partenaireRepository.existsByNumTelephone(numTelNettoye)
+        || utilisateurRepository.existsByTelephone(numTelNettoye)) {
+    errors.put("numTelephone", "Ce numéro de téléphone est déjà utilisé dans le système.");
+}
 
         if (!errors.isEmpty()) {
             throw new FieldValidationException(errors);

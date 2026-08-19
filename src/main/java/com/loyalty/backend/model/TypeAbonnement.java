@@ -23,13 +23,8 @@ public class TypeAbonnement {
     @Column(name = "duree_jours")
     private Integer dureeJours;
 
-    // + Getters et Setters associés
-    public Integer getDureeJours() {
-        return dureeJours;
-    }
+    @Column(name = "nb_fois")
+    private Integer nbfois;
 
-    public void setDureeJours(Integer dureeJours) {
-        this.dureeJours = dureeJours;
-    }
     
 }

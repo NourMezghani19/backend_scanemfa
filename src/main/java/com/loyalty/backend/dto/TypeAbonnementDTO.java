@@ -5,5 +5,6 @@ public record TypeAbonnementDTO(
     PartenaireDTO partenaire,
     String nom,
     Integer dureeJours,
+    Integer nbfois,
     Long nombreAbonnements
 ) {}

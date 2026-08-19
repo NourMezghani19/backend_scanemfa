@@ -20,6 +20,7 @@ public class TypeAbonnementMapper {
             PartenaireMapper.toDTO(t.getPartenaire()),
             t.getNom(),
             t.getDureeJours(),
+            t.getNbfois(),
             nombreAbonnements
         );
     }

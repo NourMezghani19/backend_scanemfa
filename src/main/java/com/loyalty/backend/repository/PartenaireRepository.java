@@ -14,4 +14,5 @@ public interface PartenaireRepository extends JpaRepository<Partenaire, Integer>
     boolean existsByEmailContactAndIdPartenaireNot(String emailContact, Integer idPartenaire);
     boolean existsByNomEtablissementAndIdPartenaireNot(String nomEtablissement, Integer idPartenaire);
     boolean existsByNumTelephoneAndIdPartenaireNot(String numTelephone, Integer idPartenaire);
+    boolean existsByNumTelephone(String numTelephone);
 }

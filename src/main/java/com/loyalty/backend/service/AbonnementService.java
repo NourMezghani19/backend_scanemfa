@@ -22,9 +22,9 @@ import java.util.Set;
 public class AbonnementService {
     private static final String STATUT_DOMAINE = "STATUT_ABONNEMENT";
     private static final Set<String> STATUTS_MODIFIABLES_MANUELLEMENT = Set.of("ACTIF", "SUSPENDU");
-    // Modes où dateDebut/dateFin/heures/titre ont un sens (tous sauf Accès continu)
+    // Modes où dateDebut/dateFin/heures/titre ont un sens (tous sauf Accès continu et Carnet/crédits)
     private static final Set<String> MODES_A_PERIODE =
-            Set.of("BILLET_UNIQUE", "CARNET_CREDITS", "HORODATE", "ABONNEMENT");
+            Set.of("BILLET_UNIQUE", "HORODATE", "ABONNEMENT");
 
     private final AbonnementRepository abonnementRepository;
     private final PartenaireRepository partenaireRepository;
@@ -109,6 +109,7 @@ public class AbonnementService {
                 null,
                 typeEntity.getNom(),
                 typeEntity.getDureeJours(),
+                typeEntity.getNbfois(),
                 null
         );
 
@@ -157,6 +158,7 @@ public class AbonnementService {
                 null,
                 typeEntity.getNom(),
                 typeEntity.getDureeJours(),
+                typeEntity.getNbfois(),
                 null
         );
 

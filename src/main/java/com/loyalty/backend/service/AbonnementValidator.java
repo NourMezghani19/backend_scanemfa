@@ -23,7 +23,9 @@ public class AbonnementValidator {
             throw new IllegalArgumentException("Le prix doit être supérieur à 0.");
         }
 
-        if ("ACCES_CONTINU".equals(modePartenaire)) {
+        // Ni Accès continu ni Carnet/crédits n'ont besoin de titre, dates ou heures :
+        // seul le type + prix + description comptent pour ces deux modes.
+        if ("ACCES_CONTINU".equals(modePartenaire) || "CARNET_CREDITS".equals(modePartenaire)) {
             return;
         }
 
@@ -41,11 +43,6 @@ public class AbonnementValidator {
         }
 
         switch (modePartenaire) {
-            case "CARNET_CREDITS" -> {
-                if (dto.nbUtilisationsMax() == null || dto.nbUtilisationsMax() <= 0) {
-                    throw new IllegalArgumentException("Le nombre d'utilisations doit être supérieur à 0.");
-                }
-            }
             case "ABONNEMENT" -> {
                 if (!dto.dateFin().isAfter(dto.dateDebut())) {
                     throw new IllegalArgumentException("La date de fin doit être après la date de début.");
