@@ -33,6 +33,8 @@ public class SecurityConfig {
                 .requestMatchers("/uploads/**").permitAll()
                 .requestMatchers("/api/partenaires/**").permitAll()
                 .requestMatchers("/api/abonnements/**").permitAll() // <-- Ajouter permitAll pour cet endpoint
+                .requestMatchers("/api/inscriptions/**").authenticated() // <- suspect
+
                 .requestMatchers("/api/public/**").permitAll()
                 .requestMatchers("/error").permitAll() 
             .anyRequest().authenticated()            )
