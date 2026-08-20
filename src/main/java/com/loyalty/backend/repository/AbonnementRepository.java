@@ -32,4 +32,7 @@ public interface AbonnementRepository extends JpaRepository<Abonnement, Integer>
             Integer idPartenaire, LocalDate date, String refAbrev);
 
     List<Abonnement> findByPartenaireIdPartenaireAndEstModeleTrue(Integer idPartenaire);
+
+    // Récupère TOUS les abonnements modèles (catalogue) d'un partenaire
+
 }

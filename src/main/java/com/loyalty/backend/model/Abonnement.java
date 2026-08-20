@@ -1,4 +1,5 @@
 package com.loyalty.backend.model;
+
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -6,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+
 @Entity
 @Table(name = "abonnement")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor
@@ -40,19 +42,22 @@ public class Abonnement {
 
     @Transient
     public Long getDureeVisiteJours() {
-    if (dateDebut == null || dateFin == null) return null;
-    return ChronoUnit.DAYS.between(dateDebut, dateFin);
-}
-@Column(name = "nb_utilisations_max")
-private Integer nbUtilisationsMax;
+        if (dateDebut == null || dateFin == null) return null;
+        return ChronoUnit.DAYS.between(dateDebut, dateFin);
+    }
+
+    @Column(name = "nb_utilisations_max")
+    private Integer nbUtilisationsMax;
+
     @Column(name = "est_modele", nullable = false)
-    private boolean estModele = true; // true = bloc catalogue (géré par le partenaire) ; false = instance clonée pour un utilisateur
+    private boolean estModele = true; 
+
     @Column(name = "titre")
-private String titre;
- 
-@Column(name = "heure_debut")
-private java.time.LocalTime heureDebut;
- 
-@Column(name = "heure_fin")
-private java.time.LocalTime heureFin;
+    private String titre;
+
+    @Column(name = "heure_debut")
+    private java.time.LocalTime heureDebut;
+
+    @Column(name = "heure_fin")
+    private java.time.LocalTime heureFin;
 }

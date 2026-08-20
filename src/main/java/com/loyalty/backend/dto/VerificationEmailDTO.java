@@ -4,11 +4,13 @@ public class VerificationEmailDTO {
     private boolean existe;
     private Integer idUtilisateur; 
     private String nomComplet;        
-    private boolean bloque;           
+    private boolean bloque;      
+    private boolean dejaAbonne; // NOUVEAU CHAMP     
     private String message;           
 
     public VerificationEmailDTO() {}
-
+public boolean isDejaAbonne() { return dejaAbonne; }
+    public void setDejaAbonne(boolean dejaAbonne) { this.dejaAbonne = dejaAbonne; }
     public boolean isExiste() { return existe; }
     public void setExiste(boolean existe) { this.existe = existe; }
 

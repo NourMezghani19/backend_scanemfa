@@ -23,9 +23,23 @@ public class AbonnementValidator {
             throw new IllegalArgumentException("Le prix doit être supérieur à 0.");
         }
 
-        // Ni Accès continu ni Carnet/crédits n'ont besoin de titre, dates ou heures :
-        // seul le type + prix + description comptent pour ces deux modes.
-        if ("ACCES_CONTINU".equals(modePartenaire) || "CARNET_CREDITS".equals(modePartenaire)) {
+        // Accès continu : ni titre, ni dates, ni heures, ni séances.
+        if ("ACCES_CONTINU".equals(modePartenaire)) {
+            return;
+        }
+
+        // CORRECTION - Carnet/crédits : le nombre de séances doit être renseigné et
+        // correspondre exactement au nbfois défini dans le TypeAbonnement (ni plus, ni moins).
+        if ("CARNET_CREDITS".equals(modePartenaire)) {
+            if (dto.nbUtilisationsMax() == null || dto.nbUtilisationsMax() <= 0) {
+                throw new IllegalArgumentException("Le nombre de séances doit être supérieur à 0.");
+            }
+            if (type != null && type.nbfois() != null && type.nbfois() > 0
+                    && !dto.nbUtilisationsMax().equals(type.nbfois())) {
+                throw new IllegalArgumentException(
+                        String.format("Pour le type « %s », le nombre de séances doit être exactement %d (ni plus, ni moins).",
+                                type.nom(), type.nbfois()));
+            }
             return;
         }
 

@@ -16,12 +16,14 @@ import com.loyalty.backend.repository.InscriptionRepository;
 import com.loyalty.backend.repository.PartenaireRepository;
 import com.loyalty.backend.repository.QrCodeRepository;
 import com.loyalty.backend.repository.UtilisateurRepository;
+
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
@@ -33,9 +35,10 @@ public class InscriptionService {
 
     private static final String STATUT_DOMAINE = "STATUT_INSCRIPTION";
 
-    // Statuts d'abonnement qui "libèrent" l'utilisateur : il peut alors
-    // recevoir une nouvelle demande de ce partenaire même si les dates
-    // se chevauchent avec cet ancien abonnement (il ne compte plus).
+    // Modes qui se basent sur des périodes (dates début/fin)
+    private static final Set<String> MODES_A_PERIODE = Set.of("BILLET_UNIQUE", "HORODATE", "ABONNEMENT");
+
+    // Statuts d'abonnement qui "libèrent" l'utilisateur
     private static final Set<String> STATUTS_NON_BLOQUANTS = Set.of("EXPIRE", "REFUSE");
 
     private final InscriptionRepository inscriptionRepository;
@@ -44,6 +47,15 @@ public class InscriptionService {
     private final PartenaireRepository partenaireRepository;
     private final AbonnementRepository abonnementRepository;
     private final QrCodeRepository qrCodeRepository;
+
+    @Transactional(readOnly = true)
+    public List<DemandeEnAttenteDTO> findDemandesEnAttente(Integer idUtilisateur) {
+        return inscriptionRepository
+                .findByUtilisateur_IdUtilisateurAndAbonnement_StatutAbonnement_RefAbrev(idUtilisateur, "EN_ATTENTE")
+                .stream()
+                .map(InscriptionMapper::toDemandeEnAttenteDTO)
+                .collect(Collectors.toList());
+    }
 
     public InscriptiondetailDTO findById(Integer id) {
         return InscriptionMapper.toDTO(findEntityById(id));
@@ -73,19 +85,6 @@ public class InscriptionService {
                 .orElseThrow(() -> new EntityNotFoundException("Inscription introuvable : " + id));
     }
 
-    /**
-     * idPartenaire vient du token du partenaire connecté (résolu dans le
-     * controller). request.idAbonnement() référence le BLOC catalogue
-     * cliqué (GET /api/abonnements/partenaire/{id}/actifs). On CLONE son
-     * type/prix/dates dans un NOUVEL abonnement à statut EN_ATTENTE, propre
-     * à cette demande — c'est ce statut EN_ATTENTE qui fait apparaître la
-     * notification (cloche) côté app Flutter de l'utilisateur.
-     *
-     * Important : on ne réutilise JAMAIS directement `modele` comme
-     * abonnement de l'inscription — sinon plusieurs utilisateurs
-     * partageraient la même ligne, et faire évoluer le statut de l'un
-     * casserait l'abonnement de l'autre.
-     */
     @Transactional
     public InscriptiondetailDTO creerDemande(Integer idPartenaire, DemandeInscriptionDTO request) {
         Utilisateur utilisateur = utilisateurRepository.findById(request.idUtilisateurCible())
@@ -101,49 +100,98 @@ public class InscriptionService {
             throw new IllegalArgumentException("Cet abonnement n'appartient pas à ce partenaire");
         }
 
+        String modePartenaire = partenaire.getMode() != null ? partenaire.getMode().getRefAbrev() : "";
+        boolean modeAvecPeriode = MODES_A_PERIODE.contains(modePartenaire);
+
+        // Dates appliquées uniquement aux modes à période
+        LocalDate debutAbonnement = modeAvecPeriode 
+                ? (request.dateDebut() != null ? request.dateDebut() : modele.getDateDebut()) 
+                : null;
+        LocalDate finAbonnement = modeAvecPeriode 
+                ? (request.dateFin() != null ? request.dateFin() : modele.getDateFin()) 
+                : null;
+
+        // CORRECTION - Mode ABONNEMENT : la durée fixée dans le TypeAbonnement (dureeJours) doit être
+        // strictement respectée, même si l'utilisateur choisit sa propre date de début.
+        if ("ABONNEMENT".equals(modePartenaire)) {
+            if (debutAbonnement == null || finAbonnement == null) {
+                throw new IllegalArgumentException("Les dates de début et de fin sont obligatoires.");
+            }
+            Integer dureeJours = modele.getTypeAbonnement() != null
+                    ? modele.getTypeAbonnement().getDureeJours() : null;
+            if (dureeJours != null && dureeJours > 0) {
+                LocalDate finAttendue = debutAbonnement.plusDays(dureeJours);
+                if (!finAbonnement.equals(finAttendue)) {
+                    throw new IllegalArgumentException(
+                            "La durée de ce type d'abonnement est fixée à " + dureeJours
+                            + " jour(s) : pour une date de début du " + debutAbonnement
+                            + ", la date de fin doit être exactement le " + finAttendue + ".");
+                }
+            }
+        }
+
         Inscription inscription = inscriptionRepository
                 .findByUtilisateur_IdUtilisateurAndPartenaire_IdPartenaire(
                         utilisateur.getIdUtilisateur(), partenaire.getIdPartenaire())
                 .orElseGet(Inscription::new);
 
-        // Vérifie que l'utilisateur n'a pas déjà, chez CE partenaire, un
-        // abonnement non expiré/refusé dont les dates chevauchent celles
-        // du nouveau plan choisi.
+        // CORRECTION - Vérification qu'un abonnement bloquant n'existe pas déjà, pour TOUS les modes
+        // (avant, seuls les modes à période étaient contrôlés ; ACCES_CONTINU et CARNET_CREDITS
+        // n'avaient aucune vérification et pouvaient être réinscrits sans erreur).
         Abonnement abonnementActuel = inscription.getAbonnement();
         if (abonnementActuel != null) {
             String statutActuel = abonnementActuel.getStatutAbonnement() != null
                     ? abonnementActuel.getStatutAbonnement().getRefAbrev()
                     : null;
 
-            boolean chevauche = !STATUTS_NON_BLOQUANTS.contains(statutActuel)
-                    && modele.getDateDebut().isBefore(abonnementActuel.getDateFin())
-                    && modele.getDateFin().isAfter(abonnementActuel.getDateDebut());
+            // Sans statut (ACCES_CONTINU / CARNET_CREDITS) : bloquant tant que l'abonnement existe
+            boolean bloquant = (statutActuel == null) || !STATUTS_NON_BLOQUANTS.contains(statutActuel);
 
-            if (chevauche) {
-                throw new IllegalStateException(
-                        "Cet utilisateur a déjà un abonnement " + statutActuel
-                        + " chez vous du " + abonnementActuel.getDateDebut()
-                        + " au " + abonnementActuel.getDateFin()
-                        + ". Attendez son expiration ou choisissez une période qui ne chevauche pas.");
+            if (bloquant) {
+                if (modeAvecPeriode) {
+                    // Modes à période : on autorise une nouvelle période si elle ne chevauche pas
+                    boolean aDesDates = debutAbonnement != null && finAbonnement != null
+                            && abonnementActuel.getDateDebut() != null && abonnementActuel.getDateFin() != null;
+
+                    boolean chevauche = aDesDates
+                            && debutAbonnement.isBefore(abonnementActuel.getDateFin())
+                            && finAbonnement.isAfter(abonnementActuel.getDateDebut());
+
+                    if (chevauche) {
+                        throw new IllegalStateException(
+                                "Cet utilisateur a déjà un abonnement " + statutActuel
+                                + " chez vous du " + abonnementActuel.getDateDebut()
+                                + " au " + abonnementActuel.getDateFin()
+                                + ". Attendez son expiration ou choisissez une période qui ne chevauche pas.");
+                    }
+                } else {
+                    // ACCES_CONTINU / CARNET_CREDITS : pas de notion de période -> blocage simple
+                    throw new IllegalStateException("Cet utilisateur a déjà un abonnement en cours chez vous.");
+                }
             }
         }
 
-        CodeReference statutEnAttenteAbonnement = codeReferenceRepository
-                .findByRefDomaineAndRefAbrev("STATUT_ABONNEMENT", "EN_ATTENTE")
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Statut EN_ATTENTE introuvable — as-tu exécuté 01_ajout_statuts.sql ?"));
+        // Pour un mode avec période, l'abonnement créé passe par l'état EN_ATTENTE.
+        // En Accès continu / Crédit, il est créé sans statut d'expiration (null).
+        CodeReference statutAbonnementClonie = modeAvecPeriode
+                ? codeReferenceRepository.findByRefDomaineAndRefAbrev("STATUT_ABONNEMENT", "EN_ATTENTE")
+                    .orElseThrow(() -> new EntityNotFoundException("Statut EN_ATTENTE introuvable"))
+                : null;
 
-     
+        // Cloner l'abonnement modèle pour le membre
         Abonnement abonnement = new Abonnement();
-abonnement.setPartenaire(partenaire);
-abonnement.setTypeAbonnement(modele.getTypeAbonnement());
-abonnement.setDateDebut(modele.getDateDebut());
-abonnement.setDateFin(modele.getDateFin());
-abonnement.setPrix(modele.getPrix());
-abonnement.setDescription(modele.getDescription());
-abonnement.setStatutAbonnement(statutEnAttenteAbonnement);
-abonnement.setEstModele(false); 
-abonnement = abonnementRepository.save(abonnement);
+        abonnement.setPartenaire(partenaire);
+        abonnement.setTypeAbonnement(modele.getTypeAbonnement());
+        abonnement.setTitre(modeAvecPeriode ? modele.getTitre() : null);
+        abonnement.setDateDebut(debutAbonnement);
+        abonnement.setDateFin(finAbonnement);
+        abonnement.setPrix(modele.getPrix());
+        abonnement.setDescription(modele.getDescription());
+        abonnement.setNbUtilisationsMax("CARNET_CREDITS".equals(modePartenaire) ? modele.getNbUtilisationsMax() : null);
+        abonnement.setStatutAbonnement(statutAbonnementClonie);
+        abonnement.setEstModele(false); 
+        abonnement = abonnementRepository.save(abonnement);
+
         if (inscription.getIdInscription() == null) {
             CodeReference statutActifInscription = codeReferenceRepository
                     .findByRefDomaineAndRefAbrev("STATUT_INSCRIPTION", "ACTIF")
@@ -152,26 +200,11 @@ abonnement = abonnementRepository.save(abonnement);
             inscription.setPartenaire(partenaire);
             inscription.setStatutInscription(statutActifInscription);
         }
+        
         inscription.setAbonnement(abonnement);
         inscription = inscriptionRepository.save(inscription);
 
         return findById(inscription.getIdInscription());
-    }
-
-    public List<DemandeEnAttenteDTO> findDemandesEnAttente(Integer idUtilisateur) {
-        return inscriptionRepository
-                .findByUtilisateur_IdUtilisateurAndAbonnement_StatutAbonnement_RefAbrev(idUtilisateur, "EN_ATTENTE")
-                .stream()
-                .map(i -> new DemandeEnAttenteDTO(
-                        i.getIdInscription(),
-                        i.getPartenaire().getIdPartenaire(),
-                        i.getPartenaire().getNomEtablissement(),
-                        i.getPartenaire().getLogo(),
-                        i.getAbonnement().getTypeAbonnement().getNom(),
-                        i.getAbonnement().getDateDebut(),
-                        i.getAbonnement().getDateFin(),
-                        i.getAbonnement().getPrix()))
-                .collect(Collectors.toList());
     }
 
     @Transactional
@@ -179,18 +212,23 @@ abonnement = abonnementRepository.save(abonnement);
         Inscription inscription = inscriptionRepository.findById(idInscription)
                 .orElseThrow(() -> new EntityNotFoundException("Inscription introuvable"));
 
-        CodeReference statutActifAbonnement = codeReferenceRepository
-                .findByRefDomaineAndRefAbrev("STATUT_ABONNEMENT", "ACTIF")
-                .orElseThrow(() -> new EntityNotFoundException("Statut ACTIF (abonnement) introuvable"));
-        CodeReference statutActifQr = codeReferenceRepository
-                .findByRefDomaineAndRefAbrev("STATUT_QR", "ACTIF")
-                .orElseThrow(() -> new EntityNotFoundException("Statut ACTIF (QR) introuvable"));
-
         Abonnement abonnement = inscription.getAbonnement();
-        if (abonnement != null) {
+        String modePartenaire = inscription.getPartenaire().getMode() != null 
+                ? inscription.getPartenaire().getMode().getRefAbrev() 
+                : "";
+
+        // Pour les modes à période, passe le statut de l'abonnement à ACTIF lors de l'acceptation
+        if (abonnement != null && MODES_A_PERIODE.contains(modePartenaire)) {
+            CodeReference statutActifAbonnement = codeReferenceRepository
+                    .findByRefDomaineAndRefAbrev("STATUT_ABONNEMENT", "ACTIF")
+                    .orElseThrow(() -> new EntityNotFoundException("Statut ACTIF (abonnement) introuvable"));
             abonnement.setStatutAbonnement(statutActifAbonnement);
             abonnementRepository.save(abonnement);
         }
+
+        CodeReference statutActifQr = codeReferenceRepository
+                .findByRefDomaineAndRefAbrev("STATUT_QR", "ACTIF")
+                .orElseThrow(() -> new EntityNotFoundException("Statut ACTIF (QR) introuvable"));
 
         QrCode qrCode = qrCodeRepository
                 .findByUtilisateur_IdUtilisateurAndPartenaire_IdPartenaire(
@@ -203,8 +241,12 @@ abonnement = abonnementRepository.save(abonnement);
         qrCode.setCodeChiffre(genererCodeChiffre());
         qrCode.setEtat(statutActifQr);
         qrCode.setDateGeneration(LocalDateTime.now());
+        
+        // Date d'expiration du QR si applicable
         if (abonnement != null && abonnement.getDateFin() != null) {
             qrCode.setDateExpiration(abonnement.getDateFin().atStartOfDay());
+        } else {
+            qrCode.setDateExpiration(null); // Accès continu : illimité
         }
         qrCodeRepository.save(qrCode);
 
@@ -216,14 +258,22 @@ abonnement = abonnementRepository.save(abonnement);
         Inscription inscription = inscriptionRepository.findById(idInscription)
                 .orElseThrow(() -> new EntityNotFoundException("Inscription introuvable"));
 
-        CodeReference statutRefuseAbonnement = codeReferenceRepository
-                .findByRefDomaineAndRefAbrev("STATUT_ABONNEMENT", "REFUSE")
-                .orElseThrow(() -> new EntityNotFoundException("Statut REFUSE introuvable"));
-
         Abonnement abonnement = inscription.getAbonnement();
         if (abonnement != null) {
-            abonnement.setStatutAbonnement(statutRefuseAbonnement);
-            abonnementRepository.save(abonnement);
+            String modePartenaire = inscription.getPartenaire().getMode() != null 
+                    ? inscription.getPartenaire().getMode().getRefAbrev() 
+                    : "";
+
+            if (MODES_A_PERIODE.contains(modePartenaire)) {
+                CodeReference statutRefuseAbonnement = codeReferenceRepository
+                        .findByRefDomaineAndRefAbrev("STATUT_ABONNEMENT", "REFUSE")
+                        .orElseThrow(() -> new EntityNotFoundException("Statut REFUSE introuvable"));
+                abonnement.setStatutAbonnement(statutRefuseAbonnement);
+                abonnementRepository.save(abonnement);
+            } else {
+                // Pour Accès continu, on supprime directement la liaison si refusé
+                abonnementRepository.delete(abonnement);
+            }
         }
 
         inscription.setAbonnement(null);

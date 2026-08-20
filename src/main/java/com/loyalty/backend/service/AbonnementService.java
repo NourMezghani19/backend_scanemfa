@@ -41,17 +41,22 @@ public class AbonnementService {
     }
 
     public List<AbonnementDTO> findActifsByPartenaire(Integer idPartenaire) {
-        return abonnementRepository
-                .findByPartenaireIdPartenaireAndDateFinGreaterThanEqualAndStatutAbonnementRefAbrevAndEstModeleTrue(
-                        idPartenaire,
-                        LocalDate.now(),
-                        "ACTIF"
-                )
-                .stream()
-                .map(this::synchroniserStatutExpiration)
-                .map(this::toDtoAvecCompteur)
-                .toList();
-    }
+    return abonnementRepository.findByPartenaireIdPartenaireAndEstModeleTrue(idPartenaire)
+            .stream()
+            .map(this::synchroniserStatutExpiration)
+            .filter(a -> {
+                // Les modes sans statut (Accès continu / Crédit) sont toujours valides
+                if (a.getStatutAbonnement() == null) {
+                    return true;
+                }
+                // Les modes à période doivent être ACTIF et non expirés dans le temps
+                boolean estActif = "ACTIF".equals(a.getStatutAbonnement().getRefAbrev());
+                boolean nonExpire = a.getDateFin() == null || !a.getDateFin().isBefore(LocalDate.now());
+                return estActif && nonExpire;
+            })
+            .map(this::toDtoAvecCompteur)
+            .toList();
+}
 
     public AbonnementDTO findById(Integer id) {
         Abonnement a = synchroniserStatutExpiration(findEntityById(id));
@@ -309,4 +314,5 @@ public class AbonnementService {
         return abonnementRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Abonnement introuvable : " + id));
     }
+    
 }
