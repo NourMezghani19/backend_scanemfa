@@ -1,9 +1,9 @@
-# Use this workspace to collaborate
 workspace:
   id: b9eb193b-e2fd-4db9-81cc-a4fbff344d7b
-
-# All resources in the `postman/` folder are automatically registered in Local View.
-# Point to additional files outside the `postman/` folder to register them individually. Example:
-#localResources:
-#  collections:
-#    - ../tests/E2E Test Collection/
+cloudResources:
+  collections:
+    ../postman/collections/Loyalty Platform API: 57342285-37bbe1e2-0fa7-4479-8e8f-87de7457a3d0
+  environments:
+    ../postman/environments/SCANEMFALOCAL.environment.yaml: 57342285-7d1493b3-7141-4c26-88c4-93096bd04a61
+  globals:
+    ../postman/globals/workspace.globals.yaml: 619dd2f5-f601-4b25-8537-f714e7efb3c9

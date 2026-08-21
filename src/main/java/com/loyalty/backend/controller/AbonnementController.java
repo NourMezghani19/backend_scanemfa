@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
+import java.util.Map;
 import java.util.List;
 
 @RestController
@@ -69,18 +69,28 @@ public class AbonnementController {
         return abonnementService.update(id, dto);
     }
 
-   @PatchMapping("/{id}/statut")
-public ResponseEntity<AbonnementDTO> changerStatut(
-        @PathVariable Integer id, 
-        @RequestParam("statut") String statut) {
-    
-    AbonnementDTO dto = abonnementService.changerStatut(id, statut);
-    return ResponseEntity.ok(dto);
-}
-    @PatchMapping("/{id}/reactiver")
-    public AbonnementDTO reactiver(@PathVariable Integer id, @RequestBody ReactivationAbonnementDTO request) {
-        return abonnementService.reactiver(id, request);
+   @PatchMapping("/{id}/statut/{statut}")
+public ResponseEntity<?> changerStatut(
+        @PathVariable Integer id,
+        @PathVariable String statut) {
+
+    try {
+        AbonnementDTO dto = abonnementService.changerStatut(id, statut);
+        return ResponseEntity.ok(dto);
+    } catch (IllegalStateException e) {
+        return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
     }
+}
+
+  @PatchMapping("/{id}/reactiver")
+public ResponseEntity<?> reactiver(@PathVariable Integer id, @RequestBody ReactivationAbonnementDTO request) {
+    try {
+        AbonnementDTO dto = abonnementService.reactiver(id, request);
+        return ResponseEntity.ok(dto);
+    } catch (IllegalStateException | IllegalArgumentException e) {
+        return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+    }
+}
 
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Integer id) {

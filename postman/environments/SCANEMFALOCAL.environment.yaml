@@ -1,0 +1,6 @@
+name: SCANEMFALOCAL
+values:
+  - key: baseURl
+    value: 'http://localhost:8081/api'
+  - key: token
+    value: ''

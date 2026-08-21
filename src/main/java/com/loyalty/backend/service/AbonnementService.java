@@ -5,6 +5,7 @@ import com.loyalty.backend.dto.ReactivationAbonnementDTO;
 import com.loyalty.backend.dto.TypeAbonnementDTO;
 import com.loyalty.backend.mapper.AbonnementMapper;
 import com.loyalty.backend.model.Abonnement;
+import com.loyalty.backend.model.CodeReference;
 import com.loyalty.backend.model.Inscription;
 import com.loyalty.backend.model.Partenaire;
 import com.loyalty.backend.repository.*;
@@ -201,30 +202,29 @@ public class AbonnementService {
         return toDtoAvecCompteur(saved);
     }
 
-    public AbonnementDTO changerStatut(Integer id, String refAbrev) {
-        if (!STATUTS_MODIFIABLES_MANUELLEMENT.contains(refAbrev)) {
-            throw new IllegalArgumentException(
-                    "Le statut '" + refAbrev + "' est automatique et ne peut pas être défini manuellement.");
-        }
+    public AbonnementDTO changerStatut(Integer id, String statut) {
+    Abonnement abonnement = abonnementRepository.findById(id)
+        .orElseThrow(() -> new RuntimeException("Abonnement non trouvé"));
 
-        Abonnement a = findEntityById(id);
+    String modePartenaire = abonnement.getPartenaire().getMode().getRefAbrev();
 
-        if (a.getStatutAbonnement() == null && !MODES_A_PERIODE.contains(a.getPartenaire().getMode().getRefAbrev())) {
-            throw new IllegalStateException(
-                    "Ce partenaire est en mode Accès continu : la notion de statut Actif/Expiré ne s'applique pas.");
-        }
-
-        if ("ACTIF".equals(refAbrev) && a.getDateFin() != null && a.getDateFin().isBefore(LocalDate.now())) {
-            throw new IllegalStateException(
-                    "Impossible d'activer un abonnement expiré. Modifiez d'abord sa date de fin.");
-        }
-
-        a.setStatutAbonnement(codeReferenceRepository.findByRefDomaineAndRefAbrev(STATUT_DOMAINE, refAbrev)
-                .orElseThrow(() -> new EntityNotFoundException("Statut '" + refAbrev + "' non trouvé")));
-
-        Abonnement saved = abonnementRepository.save(a);
-        return toDtoAvecCompteur(saved);
+    if (modePartenaire.equals("ACCES_CONTINU") || modePartenaire.equals("CARNET_CREDITS")) {
+        throw new IllegalStateException(
+            "Ce partenaire a un mode " + modePartenaire +
+            " : le statut d'abonnement n'existe pas pour ce mode."
+        );
     }
+
+    CodeReference nouveauStatut = codeReferenceRepository
+        .findByRefDomaineAndRefAbrev("STATUT_ABONNEMENT", statut)
+        .orElseThrow(() -> new RuntimeException("Statut invalide: " + statut));
+
+    abonnement.setStatutAbonnement(nouveauStatut);
+    abonnementRepository.save(abonnement);
+
+    long nbMembres = inscriptionRepository.countByAbonnementIdAbonnement(abonnement.getIdAbonnement());
+    return AbonnementMapper.toDTO(abonnement, nbMembres);
+}
 
     public void delete(Integer id) {
         Abonnement a = findEntityById(id);
@@ -240,36 +240,41 @@ public class AbonnementService {
     }
 
     public AbonnementDTO reactiver(Integer id, ReactivationAbonnementDTO request) {
-        Abonnement a = findEntityById(id);
+    Abonnement a = findEntityById(id);
 
-        boolean estSuspendu = a.getStatutAbonnement() != null
-                && "SUSPENDU".equals(a.getStatutAbonnement().getRefAbrev());
-        if (!estSuspendu) {
-            throw new IllegalStateException(
-                    "Seul un abonnement SUSPENDU peut être réactivé via cette action.");
-        }
-
-        String modePartenaire = a.getPartenaire().getMode().getRefAbrev();
-        if (!MODES_A_PERIODE.contains(modePartenaire)) {
-            throw new IllegalStateException(
-                    "La réactivation par dates ne s'applique pas au mode " + modePartenaire + ".");
-        }
-
-        if (request.dateFin().isBefore(request.dateDebut())) {
-            throw new IllegalArgumentException("La date de fin doit être après la date de début.");
-        }
-        if (request.dateFin().isBefore(LocalDate.now())) {
-            throw new IllegalStateException("La nouvelle date de fin doit être dans le futur.");
-        }
-
-        a.setDateDebut(request.dateDebut());
-        a.setDateFin(request.dateFin());
-        a.setStatutAbonnement(codeReferenceRepository.findByRefDomaineAndRefAbrev(STATUT_DOMAINE, "ACTIF")
-                .orElseThrow(() -> new EntityNotFoundException("Statut ACTIF non trouvé")));
-
-        Abonnement saved = abonnementRepository.save(a);
-        return toDtoAvecCompteur(saved);
+    String modePartenaire = a.getPartenaire().getMode().getRefAbrev();
+    if (!MODES_A_PERIODE.contains(modePartenaire)) {
+        throw new IllegalStateException(
+                "La réactivation par dates ne s'applique pas au mode " + modePartenaire + ".");
     }
+
+    if (a.getStatutAbonnement() == null) {
+        throw new IllegalStateException(
+                "Ce partenaire (mode " + modePartenaire + ") n'a pas le principe de statut d'abonnement.");
+    }
+
+    String statutActuel = a.getStatutAbonnement().getRefAbrev();
+    boolean reactivable = "SUSPENDU".equals(statutActuel) || "EXPIRE".equals(statutActuel);
+    if (!reactivable) {
+        throw new IllegalStateException(
+                "Seul un abonnement SUSPENDU ou EXPIRE peut être réactivé via cette action.");
+    }
+
+    if (request.dateFin().isBefore(request.dateDebut())) {
+        throw new IllegalArgumentException("La date de fin doit être après la date de début.");
+    }
+    if (request.dateFin().isBefore(LocalDate.now())) {
+        throw new IllegalStateException("La nouvelle date de fin doit être dans le futur.");
+    }
+
+    a.setDateDebut(request.dateDebut());
+    a.setDateFin(request.dateFin());
+    a.setStatutAbonnement(codeReferenceRepository.findByRefDomaineAndRefAbrev(STATUT_DOMAINE, "ACTIF")
+            .orElseThrow(() -> new EntityNotFoundException("Statut ACTIF non trouvé")));
+
+    Abonnement saved = abonnementRepository.save(a);
+    return toDtoAvecCompteur(saved);
+}
 
     public List<AbonnementDTO> findByPartenaire(Integer idPartenaire) {
         return abonnementRepository.findByPartenaireIdPartenaireAndEstModeleTrue(idPartenaire)

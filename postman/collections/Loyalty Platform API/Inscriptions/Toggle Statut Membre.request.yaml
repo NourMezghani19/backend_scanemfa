@@ -1,8 +1,0 @@
-$kind: http-request
-name: Toggle Statut Membre
-method: PATCH
-url: '{{baseUrl}}/api/inscriptions/:id/statut'
-order: 6000
-pathVariables:
-  - key: id
-    value: '1'

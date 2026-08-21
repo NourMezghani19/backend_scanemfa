@@ -1,8 +1,0 @@
-$kind: http-request
-name: Check QR Code Validity
-method: GET
-url: '{{baseUrl}}/api/qrcode/:codeChiffre/est-valide'
-order: 3000
-pathVariables:
-  - key: codeChiffre
-    value: ABC123

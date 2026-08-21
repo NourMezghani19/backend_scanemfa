@@ -1,0 +1,24 @@
+﻿{
+  "id": "scanemfalocal-env",
+  "name": "SCANEMFALOCAL",
+  "values": [
+    {
+      "key": "baseURI",
+      "value": "http://localhost:8081",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    }
+  ]
+}
