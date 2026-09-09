@@ -7,6 +7,10 @@ import java.util.List;
 import java.util.Optional;
 
 public interface CodeReferenceRepository extends JpaRepository<CodeReference, Integer> {
-    Optional<CodeReference> findByRefDomaineAndRefAbrev(String domaine, String abrev);
-    List<CodeReference> findByRefDomaine(String domaine);
+
+    Optional<CodeReference> findByRefDomaineAndRefAbrev(String refDomaine, String refAbrev);
+
+    List<CodeReference> findByRefDomaineOrderByOrdreTriAsc(String refDomaine);
+    List<CodeReference> findByRefDomaine(String refDomaine);
+
 }

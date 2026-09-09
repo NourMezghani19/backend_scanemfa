@@ -19,5 +19,12 @@ public class TypeAbonnement {
 
     @Column(nullable = false)
     private String nom;
+    // Ajoutez ce champ dans votre classe TypeAbonnement
+    @Column(name = "duree_jours")
+    private Integer dureeJours;
+
+    @Column(name = "nb_fois")
+    private Integer nbfois;
+
     
 }

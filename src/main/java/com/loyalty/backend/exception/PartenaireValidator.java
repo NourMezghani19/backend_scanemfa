@@ -37,37 +37,37 @@ public final class PartenaireValidator {
     }
 
     public static void validateProfil(String nomEtablissement,
-                                       String secteurActivite,
-                                       String adresse,
-                                       String emailContact,
-                                       String numTelephoneComplet) {
-        Map<String, String> errors = new HashMap<>();
+                                   Integer idSecteurActivite,
+                                   String adresse,
+                                   String emailContact,
+                                   String numTelephoneComplet) {
+    Map<String, String> errors = new HashMap<>();
 
-        if (isBlank(nomEtablissement)) {
-            errors.put("nomEtablissement", "Le nom de l'entreprise est obligatoire.");
-        }
-        if (isBlank(secteurActivite)) {
-            errors.put("secteurActivite", "Le domaine est obligatoire.");
-        }
-        if (isBlank(adresse)) {
-            errors.put("adresse", "L'adresse est obligatoire.");
-        }
-
-        if (isBlank(emailContact)) {
-            errors.put("emailContact", "L'email est obligatoire.");
-        } else if (!EMAIL_REGEX.matcher(emailContact).matches()) {
-            errors.put("emailContact", "Email invalide (ex: nom@domaine.com).");
-        }
-
-        String phoneError = validatePhone(numTelephoneComplet);
-        if (phoneError != null) {
-            errors.put("numTelephone", phoneError);
-        }
-
-        if (!errors.isEmpty()) {
-            throw new FieldValidationException(errors);
-        }
+    if (isBlank(nomEtablissement)) {
+        errors.put("nomEtablissement", "Le nom de l'entreprise est obligatoire.");
     }
+    if (idSecteurActivite == null) {
+        errors.put("secteurActivite", "Le domaine est obligatoire.");
+    }
+    if (isBlank(adresse)) {
+        errors.put("adresse", "L'adresse est obligatoire.");
+    }
+
+    if (isBlank(emailContact)) {
+        errors.put("emailContact", "L'email est obligatoire.");
+    } else if (!EMAIL_REGEX.matcher(emailContact).matches()) {
+        errors.put("emailContact", "Email invalide (ex: nom@domaine.com).");
+    }
+
+    String phoneError = validatePhone(numTelephoneComplet);
+    if (phoneError != null) {
+        errors.put("numTelephone", phoneError);
+    }
+
+    if (!errors.isEmpty()) {
+        throw new FieldValidationException(errors);
+    }
+}
 
   
     public static void validateMotDePasse(String ancienMotDePasse,

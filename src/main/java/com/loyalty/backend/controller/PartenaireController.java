@@ -10,9 +10,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.loyalty.backend.dto.ChangePasswordRequest;
+import com.loyalty.backend.dto.CodeReferenceDTO;
 import com.loyalty.backend.dto.PartenaireCreateDTO;
 import com.loyalty.backend.dto.PartenaireDTO;
 import com.loyalty.backend.dto.PartenaireUpdateDTO;
+import com.loyalty.backend.dto.SecteurDTO;
 import com.loyalty.backend.dto.VerificationEmailDTO;
 import com.loyalty.backend.service.UtilisateurService;
 import com.loyalty.backend.service.PartenaireService;
@@ -97,5 +99,14 @@ public class PartenaireController {
 
         VerificationEmailDTO resultat = utilisateurService.verifierEmail(email, idPartenaire);
         return ResponseEntity.ok(resultat);
+    }
+   @GetMapping("/secteurs")
+    public List<SecteurDTO> getSecteurs() {
+        return partenaireService.findAllSecteurs();
+    }
+
+    @GetMapping("/modes")
+    public List<CodeReferenceDTO> getModes() {
+        return partenaireService.findAllModes();
     }
 }

@@ -1,8 +1,11 @@
 package com.loyalty.backend.service;
 
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+
 import org.apache.commons.codec.digest.DigestUtils;
 import org.springframework.stereotype.Service;
 
@@ -12,6 +15,7 @@ import com.loyalty.backend.dto.UtilisateurDTO;
 import com.loyalty.backend.dto.VerificationEmailDTO;
 import com.loyalty.backend.exception.FieldValidationException;
 import com.loyalty.backend.mapper.UtilisateurMapper;
+import com.loyalty.backend.model.Abonnement;
 import com.loyalty.backend.model.CodeReference;
 import com.loyalty.backend.model.Inscription;
 import com.loyalty.backend.model.Utilisateur;
@@ -105,40 +109,69 @@ public class UtilisateurService {
         utilisateurRepository.save(utilisateur);
     }
 
-   
-   public VerificationEmailDTO verifierEmail(String email, Integer idPartenaire) {
-    VerificationEmailDTO dto = new VerificationEmailDTO();
-    
-    java.util.Optional<Utilisateur> utilisateurOpt = utilisateurRepository.findByEmail(email);
-    if (utilisateurOpt.isEmpty()) {
-        dto.setExiste(false);
+    /**
+     * CORRECTION : on vérifie désormais le statut réel de l'ABONNEMENT (statutAbonnement),
+     * et non plus le statut de l'INSCRIPTION (statutInscription, qui ne vaut que ACTIF/INACTIF
+     * et n'a jamais les valeurs VALIDE/EN_ATTENTE testées auparavant — c'était un bug qui
+     * empêchait de détecter correctement un abonnement déjà en cours).
+     * Gère aussi les modes sans statut (ACCES_CONTINU / CARNET_CREDITS -> statutAbonnement == null),
+     * qui sont considérés "en cours" tant que l'abonnement existe.
+     */
+    public VerificationEmailDTO verifierEmail(String email, Integer idPartenaire) {
+        VerificationEmailDTO dto = new VerificationEmailDTO();
+
+        Optional<Utilisateur> utilisateurOpt = utilisateurRepository.findByEmail(email);
+        if (utilisateurOpt.isEmpty()) {
+            dto.setExiste(false);
+            dto.setMessage("Aucun utilisateur trouvé avec cet email.");
+            return dto;
+        }
+
+        Utilisateur utilisateur = utilisateurOpt.get();
+        dto.setExiste(true);
+        dto.setIdUtilisateur(utilisateur.getIdUtilisateur());
+        dto.setNomComplet(utilisateur.getPrenom() + " " + utilisateur.getNom());
+
+        // Si vous n'avez pas de gestion de blocage sur l'utilisateur, on fixe bloqué à false
+        dto.setBloque(false);
+
+        // Recherche de l'inscription existante pour ce partenaire
+        Optional<Inscription> inscriptionOpt = inscriptionRepository
+                .findByUtilisateur_IdUtilisateurAndPartenaire_IdPartenaire(
+                        utilisateur.getIdUtilisateur(),
+                        idPartenaire
+                );
+
+        boolean aUnAbonnementEnCours = false;
+
+        if (inscriptionOpt.isPresent()) {
+            Abonnement abonnement = inscriptionOpt.get().getAbonnement();
+            if (abonnement != null) {
+                CodeReference statut = abonnement.getStatutAbonnement();
+                if (statut == null) {
+                    // ACCES_CONTINU / CARNET_CREDITS : pas de statut -> l'abonnement compte
+                    // tant qu'il existe (aucune expiration automatique par le temps).
+                    aUnAbonnementEnCours = true;
+                } else {
+                    String abrev = statut.getRefAbrev();
+                    boolean statutBloquant = "ACTIF".equals(abrev) || "EN_ATTENTE".equals(abrev);
+
+                    boolean dateValide = abonnement.getDateFin() == null
+                            || !abonnement.getDateFin().isBefore(LocalDate.now());
+
+                    aUnAbonnementEnCours = statutBloquant && dateValide;
+                }
+            }
+        }
+
+        if (aUnAbonnementEnCours) {
+            dto.setDejaAbonne(true);
+            dto.setMessage("Cet utilisateur possède déjà un abonnement actif ou une demande en attente chez vous.");
+        } else {
+            dto.setDejaAbonne(false);
+            dto.setMessage("Utilisateur éligible pour l'inscription.");
+        }
+
         return dto;
     }
-
-    Utilisateur utilisateur = utilisateurOpt.get();
-    dto.setExiste(true);
-    dto.setIdUtilisateur(utilisateur.getIdUtilisateur());
-    dto.setNomComplet(utilisateur.getPrenom() + " " + utilisateur.getNom());
-
-    // On récupère l'inscription existante pour ce partenaire
-    java.util.Optional<Inscription> inscriptionOpt = inscriptionRepository.findByUtilisateur_IdUtilisateurAndPartenaire_IdPartenaire(
-            utilisateur.getIdUtilisateur(),
-            idPartenaire
-    );
-
-    boolean aUnAbonnementEnCours = false;
-    if (inscriptionOpt.isPresent() && inscriptionOpt.get().getStatutInscription() != null) {
-        String abrev = inscriptionOpt.get().getStatutInscription().getRefAbrev();
-        aUnAbonnementEnCours = "VALIDE".equals(abrev) || "EN_ATTENTE".equals(abrev) || "ACTIF".equals(abrev);
-    }
-
-    if (aUnAbonnementEnCours) {
-        dto.setBloque(true);
-        dto.setMessage("Cette personne possède déjà un abonnement actif ou une demande en attente chez vous.");
-    } else {
-        dto.setBloque(false);
-    }
-
-    return dto;
-}
 }
