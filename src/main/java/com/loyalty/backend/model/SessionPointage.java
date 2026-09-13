@@ -35,14 +35,25 @@ public class SessionPointage {
     @Column(name = "heure_entree", nullable = false)
     private LocalTime heureEntree;
 
+    @Column(name = "heure_pause")
+    private LocalTime heurePause;
+
+    @Column(name = "heure_reprise")
+    private LocalTime heureReprise;
+
     @Column(name = "heure_sortie")
     private LocalTime heureSortie;
 
     @JsonProperty("dureeVisite") 
     public Long getDureeVisiteEnMinutes() {
-        if (this.heureEntree != null && this.heureSortie != null) {
-            return ChronoUnit.MINUTES.between(this.heureEntree, this.heureSortie);
+        if (this.heureEntree == null || this.heureSortie == null) {
+            return null;
         }
-        return null;
+        long dureeTotale = ChronoUnit.MINUTES.between(this.heureEntree, this.heureSortie);
+        if (this.heurePause != null && this.heureReprise != null) {
+            long dureePause = ChronoUnit.MINUTES.between(this.heurePause, this.heureReprise);
+            return dureeTotale - dureePause;
+        }
+        return dureeTotale;
     }
 }

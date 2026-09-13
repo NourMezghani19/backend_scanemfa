@@ -37,7 +37,7 @@ public final class PartenaireValidator {
     }
 
     public static void validateProfil(String nomEtablissement,
-                                       String secteurActivite,
+                                       Integer idSecteurActivite,
                                        String adresse,
                                        String emailContact,
                                        String numTelephoneComplet) {
@@ -46,7 +46,7 @@ public final class PartenaireValidator {
         if (isBlank(nomEtablissement)) {
             errors.put("nomEtablissement", "Le nom de l'entreprise est obligatoire.");
         }
-        if (isBlank(secteurActivite)) {
+        if (idSecteurActivite == null) {
             errors.put("secteurActivite", "Le domaine est obligatoire.");
         }
         if (isBlank(adresse)) {

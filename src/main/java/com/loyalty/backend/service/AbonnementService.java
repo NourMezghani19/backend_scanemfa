@@ -109,6 +109,7 @@ public class AbonnementService {
         a.setDateFin(dto.dateFin());
         a.setPrix(dto.prix());
         a.setDescription(dto.description());
+        a.setNombreCredits(dto.nombreCredits());
 
         a.setStatutAbonnement(codeReferenceRepository.findByRefDomaineAndRefAbrev(STATUT_DOMAINE, "ACTIF")
                 .orElseThrow(() -> new EntityNotFoundException("Statut ACTIF non trouvé")));
@@ -147,6 +148,7 @@ public class AbonnementService {
         a.setDateFin(dto.dateFin());
         a.setPrix(dto.prix());
         a.setDescription(dto.description());
+        a.setNombreCredits(dto.nombreCredits());
 
         boolean etaitExpire = a.getStatutAbonnement() != null
                 && "EXPIRE".equals(a.getStatutAbonnement().getRefAbrev());

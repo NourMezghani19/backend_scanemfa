@@ -48,4 +48,10 @@ public class Abonnement {
 private Abonnement abonnementModele; // null pour un catalogue, renseigné pour un clone
     @Column(name = "est_modele", nullable = false)
 private boolean estModele = true; // true = bloc catalogue (géré par le partenaire) ; false = instance clonée pour un utilisateur
+
+    @Column(name = "nombre_credits")
+    private Integer nombreCredits; // null = pas de limite (mode Carnet/credits uniquement)
+
+    @Column(name = "credits_utilises", nullable = false)
+    private Integer creditsUtilises = 0;
 }

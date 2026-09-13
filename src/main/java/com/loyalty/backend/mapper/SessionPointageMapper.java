@@ -13,6 +13,8 @@ public class SessionPointageMapper {
             PartenaireMapper.toDTO(s.getPartenaire()),
             s.getDateVisite(), 
             s.getHeureEntree(),
+            s.getHeurePause(),
+            s.getHeureReprise(),
             s.getHeureSortie(),
             s.getDureeVisiteEnMinutes() 
         );

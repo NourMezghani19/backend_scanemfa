@@ -9,6 +9,8 @@ public record SessionPointageDTO(
     PartenaireDTO partenaire,
     LocalDate dateVisite, 
     LocalTime heureEntree,
+    LocalTime heurePause,
+    LocalTime heureReprise,
     LocalTime heureSortie,
     Long dureeVisite 
 ) {}

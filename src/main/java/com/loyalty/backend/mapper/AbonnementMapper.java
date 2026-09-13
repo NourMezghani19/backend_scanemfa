@@ -18,7 +18,9 @@ public class AbonnementMapper {
             a.getPrix(),
             a.getDescription(),
             a.getDureeVisiteJours(),
-            nbMembres
+            nbMembres,
+            a.getNombreCredits(),
+            a.getCreditsUtilises()
         );
     }
 

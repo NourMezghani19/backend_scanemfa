@@ -22,8 +22,10 @@ import com.loyalty.backend.dto.PartenaireUpdateDTO;
 import com.loyalty.backend.exception.FieldValidationException;
 import com.loyalty.backend.exception.PartenaireValidator;
 import com.loyalty.backend.mapper.PartenaireMapper;
+import com.loyalty.backend.model.CodeReference;
 import com.loyalty.backend.model.Partenaire;
 import com.loyalty.backend.repository.AdministrateurRepository;
+import com.loyalty.backend.repository.CodeReferenceRepository;
 import com.loyalty.backend.repository.PartenaireRepository;
 import com.loyalty.backend.repository.UtilisateurRepository;
 import com.loyalty.backend.util.PasswordGenerator;
@@ -41,7 +43,53 @@ public class PartenaireService {
     private final PartenaireRepository partenaireRepository;
     private final AdministrateurRepository administrateurRepository;
     private final UtilisateurRepository utilisateurRepository;
+    private final CodeReferenceRepository codeReferenceRepository;
     private final EmailService emailService;
+
+    // Mode de pointage propose par defaut selon le secteur d'activite.
+    // L'admin peut toujours le modifier ensuite dans le formulaire.
+    private static final Map<String, String> MODE_PAR_DEFAUT_SELON_SECTEUR = Map.ofEntries(
+            Map.entry("SALLE_SPORT", "ACCES_CONTINU"),
+            Map.entry("COWORKING", "ACCES_CONTINU"),
+            Map.entry("CINEMA", "BILLET_UNIQUE"),
+            Map.entry("CONCERT_CONFERENCE", "BILLET_UNIQUE"),
+            Map.entry("MUSEE_PARC", "BILLET_UNIQUE"),
+            Map.entry("COACHING", "CARNET_CREDITS"),
+            Map.entry("CAFE_RESTAURANT", "CARNET_CREDITS"),
+            Map.entry("PARKING", "HORODATE"),
+            Map.entry("HOTEL", "HORODATE"),
+            Map.entry("CLINIQUE", "HORODATE"),
+            Map.entry("EVENT_SOIREE", "HORODATE"),
+            Map.entry("TRANSPORT", "ABONNEMENT_ILLIMITE"),
+            Map.entry("BIBLIOTHEQUE", "ABONNEMENT_ILLIMITE"),
+            Map.entry("CLUB_SPORTIF", "ABONNEMENT_ILLIMITE")
+    );
+
+    /**
+     * Resout le secteur (obligatoire) et le mode de pointage (fourni par l'admin,
+     * ou sinon deduit du secteur via MODE_PAR_DEFAUT_SELON_SECTEUR).
+     */
+    private CodeReference[] resoudreSecteurEtMode(Integer idSecteurActivite, Integer idModePointage) {
+        CodeReference secteur = codeReferenceRepository.findById(idSecteurActivite)
+                .orElseThrow(() -> new EntityNotFoundException("Secteur d'activite introuvable : " + idSecteurActivite));
+
+        CodeReference mode;
+        if (idModePointage != null) {
+            mode = codeReferenceRepository.findById(idModePointage)
+                    .orElseThrow(() -> new EntityNotFoundException("Mode de pointage introuvable : " + idModePointage));
+        } else {
+            String modeAbrev = MODE_PAR_DEFAUT_SELON_SECTEUR.get(secteur.getRefAbrev());
+            if (modeAbrev == null) {
+                Map<String, String> errors = new HashMap<>();
+                errors.put("modePointage", "Aucun mode par defaut pour ce secteur, merci d'en choisir un manuellement.");
+                throw new FieldValidationException(errors);
+            }
+            mode = codeReferenceRepository.findByRefDomaineAndRefAbrev("MODE_POINTAGE", modeAbrev)
+                    .orElseThrow(() -> new EntityNotFoundException("Mode de pointage introuvable : " + modeAbrev));
+        }
+
+        return new CodeReference[] { secteur, mode };
+    }
 
     /**
      * Méthode utilitaire pour nettoyer et normaliser les numéros de téléphone tunisiens.
@@ -86,7 +134,7 @@ public class PartenaireService {
 
         PartenaireValidator.validateProfil(
                 dto.nomEtablissement(),
-                dto.secteurActivite(),
+                dto.idSecteurActivite(),
                 dto.adresse(),
                 dto.emailContact(),
                 numTelNettoye
@@ -119,14 +167,10 @@ public class PartenaireService {
         Partenaire partenaire = partenaireRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Partenaire introuvable : " + id));
 
-        if (partenaireRepository.existsByNomEtablissementAndIdPartenaireNot(dto.nomEtablissement(), id)) {
-            Map<String, String> errors = new java.util.HashMap<>();
-            errors.put("nomEtablissement", "Ce nom d'établissement existe déjà.");
-            throw new com.loyalty.backend.exception.FieldValidationException(errors);
-        }
-
         partenaire.setNomEtablissement(dto.nomEtablissement());
-        partenaire.setSecteurActivite(dto.secteurActivite());
+        CodeReference[] secteurEtMode = resoudreSecteurEtMode(dto.idSecteurActivite(), dto.idModePointage());
+        partenaire.setSecteurActivite(secteurEtMode[0]);
+        partenaire.setModePointage(secteurEtMode[1]);
         partenaire.setAdresse(dto.adresse());
         partenaire.setEmailContact(dto.emailContact());
         partenaire.setNumTelephone(numTelNettoye);
@@ -209,7 +253,9 @@ public class PartenaireService {
         String motDePasseGenere = PasswordGenerator.generate(10);
         Partenaire partenaire = new Partenaire();
         partenaire.setNomEtablissement(request.nomEtablissement());
-        partenaire.setSecteurActivite(request.secteurActivite());
+        CodeReference[] secteurEtMode = resoudreSecteurEtMode(request.idSecteurActivite(), request.idModePointage());
+        partenaire.setSecteurActivite(secteurEtMode[0]);
+        partenaire.setModePointage(secteurEtMode[1]);
         partenaire.setAdresse(request.adresse());
         partenaire.setEmailContact(request.emailContact());
         partenaire.setNumTelephone(numTelNettoye);
